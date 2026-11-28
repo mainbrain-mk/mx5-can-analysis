@@ -7217,3 +7217,7 @@ verdrahtet oder läuft über einen anderen Bus (Karosserie), den der Pi nicht mi
 Stromaufnahme (0x45A `BattSensor_Current_raw_maybe`, 0x08A `DCDC_Field45_raw_maybe`, beide unkalibriert). Bei
 laufendem Motor regeln Lichtmaschine und i-ELOOP einen Laststoß aber großteils aus. Klären ließe es nur der Standtest
 aus `status/can-open-fields.md` (Punkt 1) mit notierten Schaltzeiten.
+- **Deploy 28.11. 23:50 (nach Ja des Nutzers):** `8ccaf4f` auf dem Pi, `can_backend.py` neu gestartet (läuft, Log
+  ohne Fehler). Im Tankbuch auf dem Pi sind die 230 nachberechneten Zeilen durch die Nachrechnung mit 4913/l ersetzt,
+  die 132 Live-Zeilen bleiben (Sicherung `fuel_ledger.jsonl.bak-4985`). Der laufende Tankstand (40,8 l nach der
+  Vollbetankung) wurde nicht angefasst. Der Unterschied seit dem Desaturierungsanker (42,6 l) liegt unter 0,03 l.
