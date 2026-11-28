@@ -7824,3 +7824,18 @@ Auffaelligkeiten:
 - pcm_sender_deviation: candump-2026-11-27_162628: H-A1-21 Taktabweichung -33.0 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
 - pcm_sender_deviation: candump-2026-11-27_162628: H-A1-22 Taktabweichung -35.2 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
 - pcm_sender_deviation: candump-2026-11-27_164821: H-A1-07 Taktabweichung -81.7 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+
+## Automatischer Lauf: 5 neue CAN-Logs uebernommen (2026-11-28)
+
+- `candump-2026-11-28_120307`, Masse=1244.2kg (Tank ~13.7 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-11-28_120849`, Masse=1246.8kg (Tank ~17.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-11-28_124031`, Masse=1170.0kg (Tank ~14.7 l (Tankbuch, Mittel Start/Ende), ohne 0x340-Belegungsdaten (SOLO-Annahme))
+- `candump-2026-11-28_222117`, Masse=1244.8kg (Tank ~14.5 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-11-28_223258`, Masse=1266.0kg (Tank ~42.9 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+- drivetrain_ratio: Median-Verhaeltnis gemessen/Modell der neuen Logs (Gaenge 2-5) 0.94 weicht um mehr als 0.05 vom Referenzwert 1.0 ab (n=12).
+- dgm_gap: candump-2026-11-28_120849 t=557-561s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
+- dgm_gap: candump-2026-11-28_120849 t=566-575s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
+- dgm_gap: candump-2026-11-28_120849 t=609-615s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
