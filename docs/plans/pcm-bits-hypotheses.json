@@ -477,7 +477,25 @@
     "vorhersage": "0x165 Byte6-7 == F4A4 Byte2-3 bitgleich in >= 95 % der F4A4-Antworten (Frame davor/danach zaehlt mit), in jedem Stufe-2-Log mit >= 50 Antworten, an >= 3 Tagen inkl. Kaltstart"
    },
    "stand": "hypothese",
-   "beleg": "Kandidatensuche pcm_candidates.py, 24.11.; Herleitung NUR an Handy-Dongle-Logs 12.09./14.09. (081105, 163711, 173057, 211833), die 0x0478/0xF4A4 damals abfragten. Holdout = Stufe-2-Logs nach dem 24.11. (beide DIDs sind in der Rotation). Byte6 == C in 96,6-100 %, Byte7 == D in 95,7-98,0 % (naechster Frame); Gang-Kreuztabelle 2 Logs: jede Uebersetzung genau ein Byte7-High-Nibble. Stuetzt H-P0-01. 26.11. (Nutzerhinweis): 25.11. 08:06 und 26.11. 07:59 waren Kaltstarts (Kuehlmittel 3 bzw. 12 C, Oel 2,8 bzw. 0,1 C), aber 0x0478/0xF4A4 wurden in beiden Fahrten nicht abgefragt (Rotationsgruppen 03xx bzw. 20xx-DAxx) - zaehlt nicht als Kaltstart-Holdout. In Stufe 2 trifft eine Kaltstartfahrt die passende Gruppe nur zufaellig (~1/21 je Morgen); Kaltstart-Pruefung braucht die Hotlist (Stufe 3)"
+   "beleg": "Kandidatensuche pcm_candidates.py, 24.11.; Herleitung NUR an Handy-Dongle-Logs 12.09./14.09. (081105, 163711, 173057, 211833), die 0x0478/0xF4A4 damals abfragten. Holdout = Stufe-2-Logs nach dem 24.11. (beide DIDs sind in der Rotation). Byte6 == C in 96,6-100 %, Byte7 == D in 95,7-98,0 % (naechster Frame); Gang-Kreuztabelle 2 Logs: jede Uebersetzung genau ein Byte7-High-Nibble. Stuetzt H-P0-01. 26.11. (Nutzerhinweis): 25.11. 08:06 und 26.11. 07:59 waren Kaltstarts (Kuehlmittel 3 bzw. 12 C, Oel 2,8 bzw. 0,1 C), aber 0x0478/0xF4A4 wurden in beiden Fahrten nicht abgefragt (Rotationsgruppen 03xx bzw. 20xx-DAxx) - zaehlt nicht als Kaltstart-Holdout. In Stufe 2 trifft eine Kaltstartfahrt die passende Gruppe nur zufaellig (~1/21 je Morgen); Kaltstart-Pruefung braucht die Hotlist (Stufe 3) | 28.11.: Holdout-Tag 1/3 erfuellt, darin der Kaltstart (222117).",
+   "holdout": [
+    {
+     "datum": "2026-11-28",
+     "log": "candump-2026-11-28_222117",
+     "kaltstart": true,
+     "n": 619,
+     "ergebnis": "bitgleich 99,19 % (Frame davor/danach); Kaltstart Oel 1,0 C, Kuehlmittel 1 C",
+     "geprueft": "2026-11-28"
+    },
+    {
+     "datum": "2026-11-28",
+     "log": "candump-2026-11-28_120849",
+     "kaltstart": false,
+     "n": 1645,
+     "ergebnis": "bitgleich 98,72 % (Frame davor/danach)",
+     "geprueft": "2026-11-28"
+    }
+   ]
   },
   {
    "id": "H-B-02",
@@ -533,7 +551,7 @@
     "vorhersage": "in jedem neuen Log mit Motorlauf >= 10 min: P(Bit30=1 | APP >= 40 %) >= 0,75 und P(Bit30=1 | APP < 20 %) <= 0,05 (APP aus 0x202 interpoliert); mit DID 0x0914 in der Rotation: P(1 | W(0x0914) >= 2048) >= 0,6"
    },
    "stand": "kandidat",
-   "beleg": "Kandidatensuche 26.11.: 0x4FA 30|1 gegen DID 0x0914 Byte0 Bit3 (OBDb: APP-Sensor-1-Spannung mV; Ruhe 789, Spitzen bis 3563), 97,3-99,1 % gleich in 140441/150042/151456 - aber v. a. Grundrate 0; Kreuztabelle: Anker=1 -> Feld=1 in 16/21, Anker=0 -> Feld=1 in 26/1395. Von Hand gegen APP (0x202, volle Rate) in 140441, 075954, 080625 nachgerechnet (Zahlen in 'aussage'). Herleitung an Logs 25./26.11.; Holdout = Logs nach dem 26.11.. Warmlauf-Grenzfall (26.11.): 25.11. 080625 bei Kuehlmittel < 80 C P(1|APP<20 %) = 0,10-0,12 (sonst 0,01), 26.11. 075954 dagegen 0,002-0,014; P(1|APP>=40 %) im Warmlauf 0,97-0,99. Beide Logs sind Herleitungslogs, Ursache des Ausreissers am 25.11. offen | Holdout 27.11. (Vorhersage APP-Teil; Logs 26.11. 172045 sowie 27.11. 072029/152421/162628/164821, je >= 10 min Motor): P(1|APP>=40 %) 0,92-0,95 erfuellt in allen; P(1|APP<20 %) 0,026/0,033/0,036/0,038 erfuellt, 164821 0,054 VERLETZT (knapp; ohne 1 s nach APP>=20 % 0,046). Tiefpedal-Rate durchweg hoeher als bei der Herleitung. Kaltstart 072029 (Oel 0,5 degC): erste 10 min P(1|APP<20 %) 0,091, danach 0,012 - gleiches Muster wie 25.11., jetzt an einem Holdout-Log. Erklaerung siehe H-B-05 (absolute Last statt Pedal); H-B-04 bleibt als Pedal-Beschreibung stehen, die Vorhersage wird nicht nachtraeglich gelockert. | Nutzer 27.11.: Klima war am 27.11. nachmittags (162628/164821/172326) an - Zusatzlast passt qualitativ zur erhoehten Tiefpedal-Rate (164821 0,054), Ein/Aus-Zeiten unbekannt, kein CAN-Anker fuer den Kompressor; kein Beleg, nur plausibler Stoerfaktor."
+   "beleg": "Kandidatensuche 26.11.: 0x4FA 30|1 gegen DID 0x0914 Byte0 Bit3 (OBDb: APP-Sensor-1-Spannung mV; Ruhe 789, Spitzen bis 3563), 97,3-99,1 % gleich in 140441/150042/151456 - aber v. a. Grundrate 0; Kreuztabelle: Anker=1 -> Feld=1 in 16/21, Anker=0 -> Feld=1 in 26/1395. Von Hand gegen APP (0x202, volle Rate) in 140441, 075954, 080625 nachgerechnet (Zahlen in 'aussage'). Herleitung an Logs 25./26.11.; Holdout = Logs nach dem 26.11.. Warmlauf-Grenzfall (26.11.): 25.11. 080625 bei Kuehlmittel < 80 C P(1|APP<20 %) = 0,10-0,12 (sonst 0,01), 26.11. 075954 dagegen 0,002-0,014; P(1|APP>=40 %) im Warmlauf 0,97-0,99. Beide Logs sind Herleitungslogs, Ursache des Ausreissers am 25.11. offen | Holdout 27.11. (Vorhersage APP-Teil; Logs 26.11. 172045 sowie 27.11. 072029/152421/162628/164821, je >= 10 min Motor): P(1|APP>=40 %) 0,92-0,95 erfuellt in allen; P(1|APP<20 %) 0,026/0,033/0,036/0,038 erfuellt, 164821 0,054 VERLETZT (knapp; ohne 1 s nach APP>=20 % 0,046). Tiefpedal-Rate durchweg hoeher als bei der Herleitung. Kaltstart 072029 (Oel 0,5 degC): erste 10 min P(1|APP<20 %) 0,091, danach 0,012 - gleiches Muster wie 25.11., jetzt an einem Holdout-Log. Erklaerung siehe H-B-05 (absolute Last statt Pedal); H-B-04 bleibt als Pedal-Beschreibung stehen, die Vorhersage wird nicht nachtraeglich gelockert. | Nutzer 27.11.: Klima war am 27.11. nachmittags (162628/164821/172326) an - Zusatzlast passt qualitativ zur erhoehten Tiefpedal-Rate (164821 0,054), Ein/Aus-Zeiten unbekannt, kein CAN-Anker fuer den Kompressor; kein Beleg, nur plausibler Stoerfaktor. | 28.11. ECHTER WIDERSPRUCH (Holdout, kein Logfehler): P(1|APP<20 %) 120849 0,329, 223258 0,371, 222117 (Kaltstart, ohne Tempomat) 0,074. Aufgeteilt nach 0x0FD Bit61 (CruiseActive_Inv, 0 = Tempomat regelt): mit Tempomat P(1|APP<20 %) 0,768 (120849, n 6032) bzw. 0,495 (223258, n 8264) bei APP ~0, ~4900 rpm, ~193 km/h; ohne Tempomat 0,015/0,028. Bit30 haengt also nicht am Pedal, sondern an der Last (Tempomat haelt hohe Last ohne Pedal) - stuetzt qualitativ H-B-05. H-B-04 bleibt als widerlegte Pedal-Deutung stehen (nicht still verworfen), abgeloest durch H-B-05. | Nutzer 28.11.: Tempomat war in 120849/223258 an (bestaetigt die Aufteilung nach 0x0FD Bit61)."
   },
   {
    "id": "H-B-05",
@@ -545,7 +563,7 @@
     "vorhersage": "in jedem neuen Log mit >= 200 F443-Antworten und Grundrate Bit30=1 >= 5 %: Bit30 (0x4FA-Frame davor) == (W(F443) >= 128) in >= 97 %; P(1 | W < 102, Last < 40 %) <= 0,02; P(1 | W >= 141, Last >= 55 %) >= 0,95"
    },
    "stand": "hypothese",
-   "beleg": "Kandidatensuche 27.11.: 0x4FA 30|1 gegen 22:F443 (W0 shift 7 / b1.7), exakt_min 0,995 in 2 Logs. Von Hand (scratch anchor.py, Frame davor): 164821 n=989, Grundrate 0,138, W>=128 trifft 98,79 %; 172326 n=211, Grundrate 0,081, 98,58 % (beste Schwelle 120: 99,05 %). P(1) je Lastband: < 40 % 0,00 (n=737/187), 40-50 % 0,05/0,30, 50-60 % 0,94/1,00, >= 60 % 1,00. Herleitung NUR 164821/172326 (27.11.); Holdout = Logs nach dem 27.11. mit F443 in der Rotation, >= 3 Tage inkl. Kaltstart. | Herleitungslogs 164821/172326 mit Klima an (Nutzer 27.11.); Holdout moeglichst auch ohne Klima."
+   "beleg": "Kandidatensuche 27.11.: 0x4FA 30|1 gegen 22:F443 (W0 shift 7 / b1.7), exakt_min 0,995 in 2 Logs. Von Hand (scratch anchor.py, Frame davor): 164821 n=989, Grundrate 0,138, W>=128 trifft 98,79 %; 172326 n=211, Grundrate 0,081, 98,58 % (beste Schwelle 120: 99,05 %). P(1) je Lastband: < 40 % 0,00 (n=737/187), 40-50 % 0,05/0,30, 50-60 % 0,94/1,00, >= 60 % 1,00. Herleitung NUR 164821/172326 (27.11.); Holdout = Logs nach dem 27.11. mit F443 in der Rotation, >= 3 Tage inkl. Kaltstart. | Herleitungslogs 164821/172326 mit Klima an (Nutzer 27.11.); Holdout moeglichst auch ohne Klima. | 28.11. informativ, NICHT gezaehlt (n=188 < 200): Kaltstart 120307, Grundrate 0,059, Bit30 == (W>=128) 100,00 %, P(1|W<102)=0,000, P(1|W>=141)=1,000 (n=10). | Nutzer 28.11.: Klima laeuft fast immer (gegen Beschlagen), aus nur bei offenem Dach. RoofGraphicStatus (0x472) zeigt seit 01.10. keine Dachbewegung mehr (alle Logs Oktober/November konstant 0) -> alle Herleitungs- und Holdout-Logs seit Oktober mit Klima; 'Holdout ohne Klima' ist im Winter nicht erreichbar und keine Bedingung (Regel 1 unveraendert). Ein Klima-Bit auf dem HS-CAN ist nicht bekannt."
   },
   {
    "id": "H-B-06",
@@ -557,7 +575,57 @@
     "vorhersage": "in jedem neuen Log mit Motorlauf >= 5 min: Median(W130 * 2 / EngineRPM_0x202) bei > 600 rpm in 0,995..1,005 und IQR < 0,002; mit F40C in der Rotation: |W130 - F40C/8| <= 2 in >= 90 % der Antworten"
    },
    "stand": "hypothese",
-   "beleg": "Kandidatensuche 27.11.: 0x130 43|9/44|9/47|11 gegen 22:F40C (r_pegel 0,9998-0,9999, r_diff 0,993-0,998) in 152421/162628. Von Hand: F40C 0x0BFE (767,5 rpm) <-> 0x130 B5-6 0x017F (383); decodiert 162628: EngineRPM_related_2/EngineRPM Median 0,24989, IQR 0,0002. Frueheres Logbuch (Zeile ~182) nannte '0x130 Byte5-6 ~ Drehzahl*2' - Skala in der DBC passt dazu nicht. Betrifft nur die Testmodus-Liste LIVE_SIGNALS (dash_gui/can_backend/status_gui), nicht die Fahranzeige; der Nutzer nutzt sie nicht, daher kein Sichtbeleg. DBC erst nach Bestaetigung aendern."
+   "beleg": "Kandidatensuche 27.11.: 0x130 43|9/44|9/47|11 gegen 22:F40C (r_pegel 0,9998-0,9999, r_diff 0,993-0,998) in 152421/162628. Von Hand: F40C 0x0BFE (767,5 rpm) <-> 0x130 B5-6 0x017F (383); decodiert 162628: EngineRPM_related_2/EngineRPM Median 0,24989, IQR 0,0002. Frueheres Logbuch (Zeile ~182) nannte '0x130 Byte5-6 ~ Drehzahl*2' - Skala in der DBC passt dazu nicht. Betrifft nur die Testmodus-Liste LIVE_SIGNALS (dash_gui/can_backend/status_gui), nicht die Fahranzeige; der Nutzer nutzt sie nicht, daher kein Sichtbeleg. DBC erst nach Bestaetigung aendern. | 28.11.: Verhaeltnisteil an 3 Logs >= 5 min erfuellt (Holdout-Tag 1/3 inkl. Kaltstart 222117; 120307 mit 3,8 min Motor nicht gezaehlt, dort 0,99941). F40C-Teil nicht pruefbar (heute nicht in der Rotation).",
+   "holdout": [
+    {
+     "datum": "2026-11-28",
+     "log": "candump-2026-11-28_120849",
+     "kaltstart": false,
+     "n": 89437,
+     "ergebnis": "Median W130*2/RPM 0,99976, IQR 0,00036",
+     "geprueft": "2026-11-28"
+    },
+    {
+     "datum": "2026-11-28",
+     "log": "candump-2026-11-28_222117",
+     "kaltstart": true,
+     "n": 26480,
+     "ergebnis": "Median 0,99945, IQR 0,00030 (Kaltstart Oel 1,0 C)",
+     "geprueft": "2026-11-28"
+    },
+    {
+     "datum": "2026-11-28",
+     "log": "candump-2026-11-28_223258",
+     "kaltstart": false,
+     "n": 63387,
+     "ergebnis": "Median 0,99962, IQR 0,00102",
+     "geprueft": "2026-11-28"
+    }
+   ]
+  },
+  {
+   "id": "H-B-07",
+   "datum": "2026-11-28",
+   "aussage": "0x0FD Bit3 (3|1) == Mode-01-PID 0x65 (DID 0xF465) Byte1 Bit6. F465 Byte1 nimmt 0x00/0x20/0x30/0x40/0x50/0x60 an, das obere Nibble 0..6 sieht nach einer Gangnummer aus (vgl. ND3-Repo: '01 65 = empfohlener Gang'); Bit6 waere dann 'Gang >= 4'. Wahrscheinlich nur Teil eines breiteren Feldes in 0x0FD - Bedeutung offen",
+   "klasse": 2,
+   "pruefung": {
+    "typ": "kampagne",
+    "vorhersage": "in jedem neuen Log mit >= 100 F465-Antworten und Anker-Grundrate >= 3 %: 0x0FD Bit3 (Frame davor) == F465 Byte1 Bit6 in >= 98 %"
+   },
+   "stand": "kandidat",
+   "beleg": "Kandidatensuche 28.11. (3|1, 4|2 gegen F465 B1/W0/b1.6, exakt_min 0,988, 2 Logs). Von Hand: 120307 121/121 gleich (Anker=1 in 45), 120849 1266/1281 (15x Feld 1 / Anker 0, Uebergaenge nicht geprueft); Bit4 dort immer 0, Bit5 immer 1. Naechster Schritt: F465-Nibble gegen Ist-Gang (Drehzahl/v) und Schaltanzeige vergleichen, 0x0FD-Nachbarbits mitnehmen. Herleitung 120307/120849; Holdout = Logs nach dem 28.11."
+  },
+  {
+   "id": "H-B-08",
+   "datum": "2026-11-28",
+   "aussage": "0x20A Bit39 (DBC FuelNotCut_maybe) und invertiert Bit24 folgen dem Vorzeichen des Ist-Moments (Mode-01-PID 0x62, DID 0xF462 Byte0, Moment = B0-125 %): 1 bei Moment >= ~3 %, 0 bei 0 % (Schub). Nicht bitgleich (94-99 %), F462 ist langsam abgefragt - Uebergaenge offen",
+   "klasse": 2,
+   "pruefung": {
+    "typ": "kampagne",
+    "vorhersage": "in jedem neuen Log mit >= 100 F462-Antworten: P(0x20A Bit39=1 | Moment >= 6 %) >= 0,95 und P(1 | Moment == 0 %) <= 0,10; Bit24 == NOT Bit39 in >= 99 % der 0x20A-Frames"
+   },
+   "stand": "kandidat",
+   "beleg": "Kandidatensuche 28.11. (0x20A 39|1 / 24|1, 0x200 39|1 gegen F462 b0.7). Von Hand: 120307 P(1|Moment >= 6 %) 0,963 (n 81), P(1|0 %) 0,077 (n 39); 120849 0,998 (n 1144) / 0,061 (n 131). 0x200 Bit39 aehnlich (Kreuztabelle 120849 [[132,19],[0,1129]]), Zusammenhang mit 0x20A offen. Herleitung 120307/120849; Holdout = Logs nach dem 28.11."
   }
  ],
  "verworfen": [

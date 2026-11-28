@@ -15,6 +15,8 @@ Reproduzierbarkeit beschreibt [`../../scripts/pi-config/SETUP.md`](../../scripts
 Freigabe des Nutzers; setzt am Pilotstand an (erste Anfrage DID 0x0300, Block 0x13 erledigt). Erwartet ~80 min
 Motorlauf über die nächsten Fahrten. Sonst unverändert gegenüber `0cce4fe`.
 
+**Nachtrag 2026-11-28 (spät):** `deployed` = `8ccaf4f` (Branch `tankskala-4913-2026-11-28`, PR #68, noch nicht in `main`). Einzige Laufzeitänderung gegenüber `bb39441`: `can_backend.FUEL_STEPS_PER_L` 4985 → 4913 (Tankzähler/Momentanverbrauch). Nur `can_backend.py` neu gestartet (23:50, PID-Kill, respawn), Dash und Poller unverändert; eine laufende Dash-Simulation lief weiter. Tankbuch: die 230 nachberechneten Zeilen mit 4913/l ersetzt (aus `fuel_ledger_backfill.py`), die 132 Live-Zeilen unverändert; Sicherung `canlogs/fuel_ledger.jsonl.bak-4985`. PCM-Kampagne weiter Stufe 2.
+
 **Nachtrag 2026-11-22 (abends):** `deployed` = `0cce4fe` (Branch `pcm-bits-2026-11-22`, noch nicht in `main`; enthält
 den vorher deployten Stand `17fa36b` ECU-Discovery per Merge). Neu: PCM-Kampagne im `tpms_poller.py`, **Stufe 0 (Pilot)**
 aktiv laut `repo/scripts/pcm_campaign_config.json`: Mode-01-Inventar + DID-Block 0x13xx, höchstens 10 % Zeitanteil,

@@ -6,7 +6,7 @@
 
 **Status 2026-11-04 — Tankanzeige im Dash aus dem Kraftstoffzähler (seit 04.11. auf dem Pi; Init-0 des Gebers nach Zündung an wird seit 04.11. verworfen, Tankstopp 04.11. offline nachgespielt: Volltanken nach 3 s).**
 Die KRAFTSTOFF-Kachel zeigt 100 % = 45 l nach dem Volltanken und 0 % = 9,5 l Rest, dazwischen linear. `can_backend.py`
-zählt ab dem Volltanken `FuelConsumption_Counter` (0x420, 4985/l) herunter. Der Tankgeber erkennt nur noch Tankstopps
+zählt ab dem Volltanken `FuelConsumption_Counter` (0x420, 4913/l) herunter. Der Tankgeber erkennt nur noch Tankstopps
 (gesättigt bei niedrigem Stand → 45 l) und Fahrten ohne Pi (Abweichung > 4 l → Geberwert). Der Stand liegt in
 `/home/pi/canlogs/fuel_state.json`. Bisher stand nach dem Tanken ~2,3 l lang 90 %, weil der Geber sättigt.
 Logbuch: „Tankanzeige aus dem Kraftstoffzähler…“ (04.11.). Seit 04.11. abends führt das Backend ein Tankbuch
@@ -22,7 +22,7 @@ springen die Segmente auf 50 % Helligkeit (Sprung bleibt sichtbar) und blenden i
 Auf dem Pi, **noch nicht während einer Fahrt gesehen**. Logbuch 31.10.
 
 **Status 2026-10-31 — Momentanverbrauch im Dash (Nutzerwunsch).** KRAFTSTOFF-Kachel zeigt rechts neben dem
-Füllstand den Verbrauch in gleicher Schriftgröße, die Einheit (`l/100km` bzw. `l/h`) klein mittig darunter. Darunter über dem gelben Tankbalken ein hellgelber Verbrauchsbalken 4,0–25 l/100km (im Stand leer). `can_backend.py` rechnet ihn aus 0x420 Byte2 (Kraftstoff, 4985 Schritte/l) und Byte1
+Füllstand den Verbrauch in gleicher Schriftgröße, die Einheit (`l/100km` bzw. `l/h`) klein mittig darunter. Darunter über dem gelben Tankbalken ein hellgelber Verbrauchsbalken 4,0–25 l/100km (im Stand leer). `can_backend.py` rechnet ihn aus 0x420 Byte2 (Kraftstoff, 4913 Schritte/l) und Byte1
 (Weg, 0,1992 m/Schritt) über 1 s, dahinter seit 24.11. gleitender Mittelwert τ 0,6 s (`CONSUMPTION_EMA_TAU_S`, sprang sonst), also ohne den zu hohen `VehicleSpeed`; unter 4 km/h stattdessen `x,xl/h`
 (beides Nutzerwunsch), Anzeige gedeckelt bei 99,9. Seit 31.10. auf dem Pi, **noch nicht live während einer Fahrt gesehen**. Logbuch 31.10.
 
@@ -69,7 +69,7 @@ korrigiert, Dongle-Konflikt gefunden.** Herleitung im Logbuch ("Fahrtag 26.09.�
    (0x340 Byte3-High-Nibble, `PassengerSeatEmpty_maybe`/`PassengerSeatPending_maybe`),
    `EmergencyStopSignal_maybe` (0x09A Bit 61), `AvgFuelConsumption` (0x4F3 Byte4-5, Bordcomputer).
    `HighDecel_maybe` an zwei Vollbremsungen bestätigt.
-4. **Kalibrierungen:** Kraftstoffzähler 0x420 Byte2 **absolut 4985 Schritte je Liter** (seit 26.10. lückenlose
+4. **Kalibrierungen:** Kraftstoffzähler 0x420 Byte2 **absolut 4913 Schritte je Liter** (seit 28.11., Nutzerentscheid nach drei Intervallen im Minus; davor 4985 seit 26.10. lückenlose
    Voll-bis-Voll-Kette 16.09.→26.10., 5 Tankstopps, 144,45 l getankt, Rest je Intervall ≤ 1,0 l; zuvor 4834/l aus 16.→26.09.; der Bordcomputer rechnet mit 5025/l und zeigt 4 % zu wenig),
    Tankgeber `Fuel_Tank` → Liter ≈ 3,0 + 1,10 · roh (voll = 45 l laut Mazda), Wegzähler 0x420 Byte1 =
    0,1992 m/Schritt (gegen ODO statt VehicleSpeed).

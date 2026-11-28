@@ -89,7 +89,7 @@ Frage (Bestzeit statt typische Fahrt).
 | Kupplung, Schalten, Anfahren | `shift_traction_gap_analysis.py`, Launch 26.09. | Schnipsel-Bibliothek, siehe Fahrer |
 | Quer | Lenkmodell (k1, k2) rückwärts: Lenkwinkel aus Krümmung und Tempo | Verzögerung der Gierantwort ergänzen |
 | Räder | `WheelSpeed_CAN_1–4` | Tempo plus 2,9-%-Rahmen, Kurveninnen-Differenz, gemessenes Rauschen |
-| Verbrauch | Willans-Gerade, 0x420 (4985 Schritte/l) | kreuzvalidieren, Zähler und Tankbuch fortschreiben |
+| Verbrauch | Willans-Gerade, 0x420 (4913 Schritte/l) | kreuzvalidieren, Zähler und Tankbuch fortschreiben |
 | Gemisch, Luft | MAF, MAP, Lambda-Regel (APP > 90 % → ca. 0,85) | Kennfelder je Drehzahl und Last |
 | Thermik | Kühlwasser wie in der Probe | Öl und Ansaugluft mit gleichem Ansatz, Katalysator grob |
 | Elektrik, i-stop, TPMS | Spannungen, 0x4DB, `iStop_Stopped_CAN` | einfacher Zustandsautomat, sonst Verläufe aus Schnipseln |

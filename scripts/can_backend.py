@@ -121,10 +121,10 @@ OIL_DID = 0x1310
 FUEL_TANK_CAN_ID = 158
 COOLANT_TEMP_CAN_ID = 1056
 # 0x420 traegt auch Byte1 Wegzaehler (0,1992 m/Schritt, ODO-kalibriert) und Byte2
-# Kraftstoffzaehler (4985 Schritte/l, Voll-bis-Voll-Kette 16.09.-26.10.), beide 8 Bit
+# Kraftstoffzaehler (4913 Schritte/l seit 28.11., Nutzerentscheid; vorher 4985 aus der Kette 16.09.-26.10.), beide 8 Bit
 # umlaufend, 10 Hz - daraus der Momentanverbrauch, unabhaengig vom zu hohen VehicleSpeed.
 TRAVEL_M_PER_STEP = 0.1992
-FUEL_STEPS_PER_L = 4985.0
+FUEL_STEPS_PER_L = 4913.0
 CONSUMPTION_WINDOW_S = 1.0   # Nutzerwunsch 31.10.: schneller statt ruhiger (2 s zappelte halb so viel)
 # 24.11.: dahinter gleitender Mittelwert - 2-s-Fenster + 2-Hz-Anzeige wirkte traege und stufig.
 # Am Log 24.11. 082325: Sprung je Frame p90 2,8 -> 0,85 l/100km, Verzoegerung ~0,5 -> ~0,9 s.
@@ -153,7 +153,7 @@ HEALTH_KEYS = {
 # --- Tankinhalt aus dem Kraftstoffzaehler (Nutzerwunsch 04.11.2026) ---------------------------
 # Der Tankgeber 0x09E saettigt bei roh 36,2 (= 42,8 l): nach dem Volltanken zeigte das Dash
 # ~90 %, bis die ersten ~2,3 l verbraucht waren. Jetzt: nach dem Volltanken 45 l, danach wird
-# der Kraftstoffzaehler 0x420 Byte2 abgezogen (4985 Schritte je Liter, Voll-bis-Voll-Kette
+# der Kraftstoffzaehler 0x420 Byte2 abgezogen (4913 Schritte je Liter seit 28.11., vorher 4985; Voll-bis-Voll-Kette
 # 16.09.->26.10., ~1 %). Der Geber dient nur noch zum Erkennen von Tankstopps und Fahrten ohne
 # Pi, und nur bei Zuendung an: getankt wird immer mit Zuendung aus, also zwischen zwei Logs
 # (Nutzer 04.11.). Weicht der Median der ersten FUEL_START_WINDOW_S um mehr als FUEL_RESYNC_L ab,
@@ -165,7 +165,7 @@ FUEL_COUNTER_CAN_ID = COOLANT_TEMP_CAN_ID  # 0x420 traegt Kuehlwasser und Krafts
 FUEL_COUNTER_SIGNAL = "FuelConsumption_Counter"
 FUEL_TANK_SIGNAL = "Fuel_Tank"
 FUEL_FULL_L = 45.0                # Mazda-Angabe, bei jeder Voll-Tankung bestaetigt
-FUEL_COUNTS_PER_L = FUEL_STEPS_PER_L  # 0x420 Byte2 (4985/l), umlaufend 8 Bit
+FUEL_COUNTS_PER_L = FUEL_STEPS_PER_L  # 0x420 Byte2 (4913/l), umlaufend 8 Bit
 FUEL_SENSOR_L0 = 3.0              # Geber-Kennlinie: Liter = 3,0 + 1,10 * Fuel_Tank (DBC-Wert)
 FUEL_SENSOR_L_PER_RAW = 1.10
 FUEL_SENSOR_SATURATED_RAW = 36.1  # Saettigung liest 36,2 (Aufloesung 0,2)
