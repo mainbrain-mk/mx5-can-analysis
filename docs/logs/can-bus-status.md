@@ -7128,3 +7128,92 @@ Drehzahl, kein eigener Befund).
   qualitativ zur erhöhten Tiefpedal-Rate von H-B-04 (164821: 0,054) und dazu, dass Bit30 an der Last hängt (H-B-05).
   Einen Beleg liefert das nicht: Ein-/Aus-Zeiten sind unbekannt und es gibt keinen CAN-Anker für den Kompressor. Für H-B-05
   waren beide Herleitungslogs mit Klima, der Holdout sollte möglichst auch Fahrten ohne Klima enthalten.
+
+## PCM-Bits: Tempomat widerlegt H-B-04, Kaltstart-Holdout H-B-01/H-B-06, neu H-B-07/H-B-08 (2026-11-28, Tageslauf)
+
+**Untersucht:** fünf neue CAN-Logs vom 28.11. (120307 Kaltstart 3,8 min, 120849 30 min, 124031 ohne Motor, 222117
+Kaltstart 9 min, 223258 21 min; Kaltstarts: Öl 0,6/1,0 °C, Kühlmittel 0/1 °C). Stufe 2: 42 199 Kampagnen-Anfragen,
+davon 42 198 positiv, 0 NRC. Die Rotation ist einmal ganz herum und steht wieder in Gruppe 1. Abgefragt wurden heute
+u. a. F443 (nur 120307), F4A4, F462, F465 und der 03xx-Block. Prüfskripte liegen nur im Scratch.
+
+**Gesundheit:** Lambda/Klopfen 37,3–42,4/s, Poller-Antwortquote 99,97–100,00 %, keine `pcm_campaign_*`-Warnung. Alle
+H-A1/H-A2-Prüfungen sind ohne Fehlframe. In 124031 gibt es eine defekte candump-Zeile (Log abgeschnitten, Motor aus,
+harmlos).
+
+**H-B-04 widerlegt (echter Widerspruch, kein Logfehler):** P(Bit30 | APP < 20 %) liegt bei 0,329 (120849), 0,371
+(223258) und 0,074 (222117, Kaltstart). Aufgeteilt nach 0x0FD Bit61 (`CruiseActive_Inv`, 0 = Tempomat regelt): Mit
+Tempomat ist P(1 | APP < 20 %) 0,768 bzw. 0,495, bei APP ≈ 0, ~4900 rpm und ~193 km/h. Ohne Tempomat ist es 0,015 bzw.
+0,028. Der Tempomat hält also hohe Last ohne Pedal, und genau dann ist das Bit gesetzt. Die Pedal-Deutung ist damit
+falsch. Die Last-Deutung von H-B-05 erklärt den Befund, ist an diesen Logs aber nicht geprüft, weil F443 hier nicht
+abgefragt wurde. H-B-04 bleibt mit Begründung im Register stehen.
+
+**H-B-05:** 120307 (Kaltstart) hat nur 188 F443-Antworten (Mindestzahl 200), wird also nicht gezählt. Informativ:
+Bit30 == (W ≥ 128) zu 100,00 %, Grundrate 5,9 %.
+
+**H-B-01 Holdout-Tag 1/3 inkl. Kaltstart:** 0x165 Byte6–7 == F4A4 Byte2–3 zu 98,72 % in 120849 (n 1645) und 99,19 % in
+222117 (n 619, Kaltstart). Damit ist die bisher fehlende Kaltstart-Bedingung erfüllt.
+
+**H-B-06 Holdout-Tag 1/3 inkl. Kaltstart:** Median W130·2/EngineRPM liegt bei 0,99976 / 0,99945 / 0,99962, IQR
+0,0003–0,0010. Erfüllt in 120849, 222117 (Kaltstart) und 223258. Der F40C-Teil ist heute nicht prüfbar.
+
+**Neu, Kandidaten (Herleitung 120307/120849, Holdout ab 29.11.):**
+- **H-B-07:** 0x0FD Bit3 == F465 (Mode-01-PID 0x65) Byte1 Bit6, 121/121 bzw. 1266/1281 gleich. Das obere Nibble von
+  F465 Byte1 läuft 0..6 und sieht nach einer Gangnummer aus (vgl. ND3-Repo „01 65 = empfohlener Gang“). Bedeutung und
+  Feldbreite in 0x0FD sind offen.
+- **H-B-08:** 0x20A Bit39 (`FuelNotCut_maybe`) und das invertierte Bit24 folgen dem Ist-Moment (F462 = PID 0x62):
+  P(1 | Moment ≥ 6 %) 0,963/0,998, P(1 | 0 %) 0,077/0,061. Nicht bitgleich, die Übergänge sind offen.
+
+**Belegt/verworfen:** nichts bestätigt, H-B-04 als Pedal-Deutung widerlegt (bleibt im Register). DBC und
+`status/can-open-fields.md` unverändert.
+
+## Tankstopps 28.11. und Intervall J (2026-11-28, Angaben des Nutzers)
+
+- **12:07 Teilbetankung 5,32 l** (ausdrücklich *nachgetankt*, nicht voll, die erste bekannte Ausnahme von der
+  Voll-Regel). Das Tankbuch hat sie als `resync` 13,63 → 19,5 l erkannt (+5,87 l), der Geber liegt also ~0,55 l über
+  der getankten Menge. Kein Voll-Anker.
+- **22:31 Vollbetankung 32,5 l**, im Tankbuch `refuel` vor 14,32 l (live, candump-2026-11-28_223258).
+- **Intervall J (22.11. 18:37 → 28.11. 22:31):** getankt 5,32 + 32,5 = 37,82 l. Laut Tankbuch zählt der Zähler 36,30 l
+  (4985/l, Summe aller Abnahmen inkl. Sprung beim resync, keine Lücke zwischen den Logs). Er liegt damit 1,5 l unter der
+  getankten Menge, mit 4913/l wären es ≈ −1,0 l. Das ist nach G und I das dritte Intervall in Folge deutlich im Minus.
+  Grobe Tankbuch-Rechnung, keine Nachrechnung aus dem candump. Skala bleibt 4985, die Entscheidung trifft der Nutzer.
+- **Entscheidung (Nutzer, 28.11. abends): Skala 4913/l.** Umgesetzt in `can_backend.FUEL_STEPS_PER_L`,
+  `build_datalake.FUEL_COUNTS_PER_G = 4913/745`, `SCHEMA_VERSIONS["can"]` 12 → 13 (der nächste Datalake-Bau liest
+  alle CAN-Logs neu ein, `FuelRate_CAN` steigt um 1,5 %), DBC-Kommentar (extended), Status-Docs. `test_can_backend.py`
+  grün. `fuel_ledger_backfill.py` mit 4913 neu gerechnet → `data/derived/fuel_ledger_backfill.jsonl`. **Nicht
+  deployt:** Das Dash und das Tankbuch auf dem Pi rechnen weiter mit 4985, bis der Deploy freigegeben ist. Danach
+  die nachberechneten Zeilen im Tankbuch auf dem Pi ersetzen und die Live-Zeilen behalten.
+
+### Nachtrag: Antworten des Nutzers (2026-11-28)
+
+- **Tempomat:** In 120849 und 223258 war der Tempomat an, wie aus 0x0FD Bit61 abgeleitet. Die Widerlegung von H-B-04
+  bleibt so stehen. (Die Frage war unnötig, das Signal ist bestätigt. Solche Fragen stelle ich künftig nicht mehr.)
+- **Klima:** Sie läuft fast immer mit, damit die Scheibe nicht beschlägt. Aus ist sie nur bei offenem Dach. Ein
+  Klima-/Kompressor-Bit auf dem HS-CAN kennen wir nicht. Die DBC hat keins, und der Fahrzeugtest „Klima an/aus im Stand“
+  aus `status/can-open-fields.md` ist noch nicht gefahren. Über das Dach lässt sich der Zustand trotzdem eingrenzen:
+  `RoofGraphicStatus` (0x472, Bits 23|4) ist im Ruhezustand 0 und zeigt nur während einer Dachbewegung für ~10–20 s die
+  Werte 2/10 bzw. 4/12. Das kam in 8 Logs vom 15.09. bis 01.10. vor, seitdem in keinem der 177 Logs mehr. Es zeigt also
+  die Bewegung, nicht den Zustand offen/zu (welche Werte Öffnen und welche Schließen bedeuten, ist offen: am 01.10.
+  kommt 4/12 zweimal nacheinander). Seit Oktober hat sich das Dach in keinem Log bewegt, alle Logs von Oktober und
+  November laufen damit praktisch mit Klima. Für H-B-05 heißt das: Die Holdout-Logs „ohne Klima“ gibt es im Winter
+  nicht. Das war ein Wunsch, keine Beweisbedingung. Die Bestätigung nach Regel 1 gilt dann für den Betrieb mit Klima.
+
+## Sitzheizung Beifahrer: Bitsuche ohne Treffer (2026-11-28)
+
+**Anlass:** Laut Nutzer wurde die Beifahrer-Sitzheizung am 28.11. in der ersten Fahrt (120307) kurz nach dem Motorstart
+ein- und in der letzten Fahrt (223258, Annahofer Str. kurz vor Germendorf) ausgeschaltet. Sie lief also durch 120849,
+124031 und 222117 durch.
+
+**Suche** (Scratch, alle IDs in allen fünf Logs, jedes der 64 Bits): Gesucht war ein Bit, das in 223258 1–20 Mal wechselt
+und am Ende anders steht als am Anfang, in den drei Logs dazwischen zu ≥ 95 % den Anfangswert von 223258 hat und in
+120307 am Ende ebenfalls diesen Wert. Die strenge Variante, mit genau einem Einschalten in 120307 und konstantem Wert
+dazwischen, fand nichts. Die gelockerte fand drei Bits, alle verworfen:
+- 0x4F3 Byte4 Bit0: `AvgFuelConsumption` (Bordcomputer), ein Wertebit.
+- 0x3D1 Byte4 Bit6: `DistanceToService_related`, ein Zählerbit.
+- 0x35F Byte1 Bit6: Botschaft der Frontkamera (Verkehrszeichen). Das Bit wechselt in fast jedem Log (27.11., 26.11.,
+  25.11.), meist in der ersten Minute, und steht dann nur 1–36 % der Zeit auf 1. Es gehört zur Zeichenerkennung.
+
+**Ergebnis:** Auf dem HS-CAN gibt es kein Einzelbit, das dem Zustand der Sitzheizung folgt. Vermutlich ist sie direkt
+verdrahtet oder läuft über einen anderen Bus (Karosserie), den der Pi nicht mitschneidet. Indirekt bliebe nur die
+Stromaufnahme (0x45A `BattSensor_Current_raw_maybe`, 0x08A `DCDC_Field45_raw_maybe`, beide unkalibriert). Bei
+laufendem Motor regeln Lichtmaschine und i-ELOOP einen Laststoß aber großteils aus. Klären ließe es nur der Standtest
+aus `status/can-open-fields.md` (Punkt 1) mit notierten Schaltzeiten.

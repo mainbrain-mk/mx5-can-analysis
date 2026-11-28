@@ -267,7 +267,7 @@ def test_fuel_state_survives_restart_and_is_saved_on_ignition_off():
         fuel.on_counter(50, 105.0)            # 50 Schritte, Speichern erst 30 s nach dem letzten
         assert can_backend.FuelEstimator(path).liters == 45.0
         fuel.save(force=True)
-        assert abs(can_backend.FuelEstimator(path).liters - (45.0 - 50 / 4985.0)) < 1e-3
+        assert abs(can_backend.FuelEstimator(path).liters - (45.0 - 50 / can_backend.FUEL_COUNTS_PER_L)) < 1e-3
 
         backend = can_backend.CanBackend(channel="nonexistent0", fuel_state_path=path,
                                          fuel_ledger_path=os.path.join(d, "fuel_ledger.jsonl"))
