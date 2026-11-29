@@ -7292,3 +7292,57 @@ Einbrüche beim Gasgeben zählen nicht.
   Zeitzusammenhang „Anfettung voll, dann Klappe zu“ gibt es also nur im 4./5. Gang. Ein Hinweis auf Bauteilschutz
   (Abgas-/Kat-Temperaturmodell) bei langer Hochlast in den hohen Gängen? Ungeprüft. Die Kat-Temperatur wird nur
   alle 10 s abgefragt.
+
+## Schwimmen bei ~190 km/h? Rückfahrt 28.11. (223258) gegen alle Reifensätze (2026-11-29)
+
+Frage des Nutzers: Lässt sich auf der Rückfahrt bei ~190 km/h ein Schwimmen des Fahrzeugs in den Daten erkennen?
+Methode (Scratch `wander.py`, Datalake): 10-s-Fenster, halb überlappend, auf geraden bzw. flachen Abschnitten
+(|mittlere Gierrate| ≤ 1,5°/s, Lenkspanne ≤ 30°, v-Streuung ≤ 6 km/h). Je Fenster ohne Trend gerechnet:
+Streuung von Lenkwinkel (`SteeringAngle_CAN`), Gierrate (`YawRate_CAN`) und Querbeschleunigung, dazu die Kohärenz
+Lenkung → Gierrate bei 0,2–2 Hz. Liegt die Kohärenz niedrig und die Gierrate streut stark, bewegt sich das Auto ohne
+Lenkeingriff (Wind, Fahrbahn, Reifen). 31 Logs mit > 175 km/h.
+
+180–200 km/h (Quartile 25/50/75 %):
+
+| Reifen | Fenster | Lenkung σ [°] | Gierrate σ [°/s] | Gier/Lenk | Kohärenz |
+|---|---|---|---|---|---|
+| NS-R2 (bis 01.10.) | 243 | 0,32/0,45/0,68 | 0,22/0,27/0,34 | 0,56 | 0,77 |
+| Hankook Winter (01.10.–20.11.) | 125 | 0,32/0,51/0,79 | 0,20/0,25/0,32 | 0,50 | 0,77 |
+| Falken HS02 (seit 20.11.) | 295 | 0,33/0,41/0,59 | 0,24/0,29/0,36 | 0,68 | 0,77 |
+| davon 223258 | 75 | 0,35/0,45/0,59 | 0,25/0,29/0,34 | 0,63 | 0,82 |
+
+- **Kein Schwimmen erkennbar.** Die Lenkkorrekturen sind winzig (σ ~0,45°, nahe der Auflösung von 0,1°). Die
+  Gierrate streut mit 0,29°/s im Bereich der Sommerreifen (0,27), und die Kohärenz ist mit 0,82 sogar höher als im
+  Mittel. Was das Auto giert, folgt also der Lenkung und nicht äußeren Störungen.
+- Einziger Unterschied: Auf den neuen Falken giert das Auto **je Grad Lenkung mehr** (0,63–0,68 gegen 0,50 auf den
+  abgefahrenen Hankook). Es reagiert eher direkter als schwammiger.
+- Aktivste Fenster in 223258: 415–445 s und 685–740 s (193 km/h), Lenkung σ 0,7–0,96°, Gierrate σ 0,41–0,49°/s,
+  Kohärenz 0,63–0,95. Das sind Korrekturen mit passender Gierreaktion, keine freie Gierbewegung.
+- Nicht erfasst: Hub- und Nickbewegungen (Auftrieb an der Vorderachse), seitlicher Versatz in der Spur
+  (`LaneOffset_Line1_maybe` steht nicht im Datalake), Böen.
+
+### Nachtrag: Seitliches Pendeln („Sinus links/rechts“), Kamera und Spektren (2026-11-29)
+
+Laut Nutzer fühlt sich das Auto bei ~190 km/h wie eine Sinusbewegung links/rechts an, leicht instabil, auch dem
+Beifahrer aufgefallen. Scratch `sinus.py`/`lag.py`: 20-s-Fenster auf geraden Abschnitten, Band 0,3–3 Hz bzw.
+0,3–1,2 Hz, je zwei bis vier Logs pro Reifensatz.
+
+- **Kamera** (`LaneOffset_Line1_maybe`, ~16 Hz, 1 cm/LSB, Fenster mit Spurwechsel-Sprung verworfen):
+  Spurversatz im Band 0,3–3 Hz 1,4–1,6 cm RMS bei 180–200 km/h, auf NS-R2 und Hankook 1,4–1,6 cm. Kein Spitzenwert
+  im Spektrum, nur langsame Drift. Ein Pendeln in der Spur sieht die Kamera nicht. Bei der Auflösung von 1 cm wären
+  wenige Zentimeter aber auch kaum zu trennen.
+- **Querbeschleunigung 0,3–1,2 Hz, 180–200 km/h:** Falken 14,3–15,2 mg RMS (Spitze-Spitze im Median 71–77 mg,
+  einzelne Fenster bis 124–169 mg), NS-R2 11,0–11,8 mg (55–63, max 83–108), Hankook 10,9–12,0 mg (60–62, max
+  64–109). **Auf den Falken etwa 25–35 % mehr**, vor allem bei 0,3–1,0 Hz (Spektrum: 0,3–0,6 Hz 10,2 gegen
+  7,2–7,6 mg). Bei 120–150 km/h ist kein Unterschied zu sehen (8,3–9,2 gegen 7,1–8,1 mg).
+- **Gierrate im selben Band:** Falken 0,19–0,21°/s, NS-R2 0,11–0,13, Hankook 0,13–0,14, also **+50–80 %**. Die
+  Lenkbewegung ist gleich (0,20–0,24° RMS). Lenkung und Gierrate korrelieren mit −0,79…−0,86 (Vorzeichen: Lenkwinkel
+  + = rechts), der Versatz liegt bei 0,00–0,06 s. Die Gierbewegung folgt also unmittelbar den kleinen Lenkkorrekturen.
+  Das Auto pendelt nicht von selbst, es setzt die Korrekturen aber stärker um: **Gier je Grad Lenkung 0,81–0,96
+  (Falken) gegen 0,55–0,61** (NS-R2, Hankook).
+- **Reifendruck** (TPMS) unauffällig: 28.11. 2,18–2,25 bar an allen vier Rädern, vorne gleich hinten.
+- **Deutung:** Das gespürte Pendeln ist eine ~0,4–0,8-Hz-Gier- und Querbewegung, die durch die normalen
+  Mikro-Lenkkorrekturen angeregt wird. Auf den neuen Falken ist die Gierverstärkung bei hohem Tempo deutlich größer
+  als auf den beiden früheren Sätzen. Das passt zu einem „nervösen“ bzw. leicht instabil wirkenden Auto: weniger
+  Untersteuer-Reserve bei hohem Tempo, z. B. durch die Seitensteifigkeit vorne gegen hinten. Die Ursache (Reifenaufbau,
+  Laufrichtung, Spur, Profil im Neuzustand) lässt sich aus den Daten nicht trennen.
