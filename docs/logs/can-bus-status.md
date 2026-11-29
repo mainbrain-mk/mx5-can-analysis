@@ -7221,3 +7221,74 @@ aus `status/can-open-fields.md` (Punkt 1) mit notierten Schaltzeiten.
   ohne Fehler). Im Tankbuch auf dem Pi sind die 230 nachberechneten Zeilen durch die Nachrechnung mit 4913/l ersetzt,
   die 132 Live-Zeilen bleiben (Sicherung `fuel_ledger.jsonl.bak-4985`). Der laufende Tankstand (40,8 l nach der
   Vollbetankung) wurde nicht angefasst. Der Unterschied seit dem Desaturierungsanker (42,6 l) liegt unter 0,03 l.
+
+## Soft-Limiter in der Abendfahrt 28.11. (223258)
+
+Vier Vollgaszüge über 6900/min (Datalake, `ecu_limiter_events.py` plus Verlauf von Hand):
+
+| t | Gang | v | Eingriff ab | Moment am Ende | Gas weg bei |
+|---|---|---|---|---|---|
+| 234,6 s | 3 | 140 km/h | ~7090–7110/min (93 → 87 %, dann Rampe) | 53 % bei 7243/min | 7253/min |
+| 357,7 s | 4 | 175 km/h | kein Eingriff (87–90 % bis 7130/min) | – | 7124/min |
+| 565,7 s | 4 | 175 km/h | kein Eingriff (87 % bis 7132/min) | – | 7132/min |
+| 894,2 s | 3 | 137 km/h | ~7110/min (90 → 84 %, dann Rampe) | 59 % bei 7187/min | ~7190/min |
+
+Die Spitzen von 7419 und 7435/min in den beiden 4.-Gang-Zügen sind Hochdrehen beim Schalten (APP 0, Moment −12 %),
+kein Limiter. Im 3. Gang setzt der Eingriff wieder knapp über 7100/min ein, wie bisher (Median 7144, Spanne 7085–7158;
+das Skript nennt jetzt 7085/7113). Die 4.-Gang-Schwelle (~7165–7211) wurde mit 7130/min nicht erreicht.
+- **Mittag 28.11. (120849):** nur ein Zug über 6900/min, im 4. Gang bei 175 km/h, unter Vollgas bis 7152/min und
+  Moment 87–90 %, ohne Eingriff (der letzte Wert vor dem Gaswegnehmen ist 84 %, wahrscheinlich schon das
+  Gaswegnehmen). 7427/min ist wieder Hochdrehen beim Schalten. 120307 erreichte höchstens 2871/min.
+- **Blaues Blitzen im Dash auch mittags (Nutzer):** stimmt. Das Dash blinkt blau bei `rpm > 7000 & APP ≥ 99 &
+  Drosselklappe < 90 %` (`dash_gui._is_limiter_active`), nicht nach dem Moment. In allen drei 4.-Gang-Zügen des
+  28.11. (120849 bei 339,8 s, 223258 bei 358 s und 566 s) fällt die Drosselklappe unter Vollgas schon ab ~6750/min
+  von 91,8 auf ~70 %, während das gemeldete Moment bei 87–90 % bleibt. Über 7000/min war das Dash damit jeweils
+  ~0,8 s blau, obwohl es keinen Momenteingriff gab. Im 3. Gang bleibt die Klappe bis zum Momenteingriff bei 91,8 %
+  und fällt erst mit ihm (~7100/min). Die blaue Anzeige ist also im 4. Gang kein Zeichen für den Moment-Limiter.
+- **Klopfen? Nein.** `KnockRetard_CAN` (DID 0x03EC, ~40/s) ist in allen fünf Vollgaszügen des 28.11. (3. und 4. Gang)
+  über das ganze Drehzahlband 5000–7250/min durchgehend 0,00. Der Kanal arbeitet: Im selben Log 120849 gibt es
+  2874 Werte ≠ 0 bis −1,5° bei Teillast. **4. Gang, Klappe zu ab 6250–6750/min:** Die Luftmasse bleibt gleich
+  (`MassAirFlow_CAN` 131–143 g/s, je Umdrehung 19–20 gegen 19–22 vorher), das Moment ebenso (87–92 %). Die
+  Klappe nimmt also kaum Füllung weg. Im 3. Gang dagegen fallen beim Eingriff Moment (→ 76 % im Band
+  7000–7250/min) und Luft je Umdrehung (18,0). Ansaugluft −6…+1 °C. Vermutung (unbestätigt): Bei kalter, dichter
+  Luft regelt die ECU im 4. Gang auf eine Füll-/Momentgrenze, und die Klappe muss dafür nicht ganz offen sein.
+
+## Frühes Klappe-Zu im 4./5. Gang gegen Luftzustand, alle Logs (2026-11-29)
+
+Frage des Nutzers: Schließt die Klappe im 4. Gang nur bei kalter Luft so früh (6000–6750/min statt beim
+Limiter ~7200)? Datalake, alle sauberen Vollgaszüge im 4./5. Gang mit offener Klappe bei 5000–6000/min (39 Züge,
+Scratch `tpclose2/3.py`). „Früh zu“ heißt: ab einem 250er-Band ≥ 5500/min bis zum Schalten im Median < 85 %. Kurze
+Einbrüche beim Gasgeben zählen nicht.
+
+- **Früh zu (6 Züge, plus die beiden 4.-Gang-Züge 223258 bei 566 s und 120849 bei 339 s, die die Zugsuche nicht
+  sauber trennt):** 03.11. 4. Gang ab 6750 (Ansaugluft 4 °C, 103 kPa), 23.11. 5. Gang ab 6000 (0 °C, 101), 26.11.
+  5. ab 6000 (4 °C, 102), 28.11. 5. ab 5750/6000 (1/3 °C, 103), 28.11. 4. ab ~6000–6750 (−3 °C, 103). Klappe danach
+  64–72 %, das Moment bleibt.
+- **Nie bei warmer Luft:** 13 Züge September/Oktober bei 11–26 °C, alle offen bis zum Limiter bzw. bis zum Schalten
+  (4. Gang bis 7000–7250, 5. Gang 27.09. bis 7000).
+- **Aber nicht jeder kalte Zug:** 07.11. (2 °C, 102 kPa), 17.11. (6 °C, 99), 21./22.11. (6–10 °C, 100; acht Züge,
+  5. Gang bis 6400), 24.11. (8 °C), 27.11. (5 °C, 102) bleiben offen.
+- Trennt am besten nach **Luftdichte** p/(R·T): Die frühen Schließer liegen bei 1,28–1,33 kg/m³, die offenen
+  kalten Züge bei 1,24–1,29 (07.11. mit 1,29 im Grenzbereich, 7000/min dort 89 %). Öltemperatur trennt nicht
+  (62–106 °C auf beiden Seiten), ebenso wenig die Luft je Umdrehung bei offener Klappe (19–22).
+- **Vermutung (Hypothese, n klein, Druck nur auf 1 kPa genau):** Ab einer Luftdichte von ~1,29 kg/m³ erreicht der
+  Motor bei hoher Drehzahl eine Füll- bzw. Momentgrenze schon vor voll offener Klappe, und die ECU nimmt die Klappe
+  zurück, ohne Moment abzugeben. Prüfbar an weiteren 4./5.-Gang-Zügen an kalten Hochdrucktagen gegen milde bzw.
+  Tiefdrucktage.
+- **Korrektur (gleicher Tag):** Der Luftdruck kommt vom CAN (0x166 `BARO_Barometric_pressure`, 0,1 kPa/LSB,
+  `BarometricPressure_CAN`), nicht nur auf 1 kPa genau. Im Skript war er auf ganze kPa gerundet. Genau gerechnet
+  (Median über 15 s ab Zugbeginn, Ansaugluft wie oben): früh zu 1,289–1,328 kg/m³ (03.11. 1,302; 23.11. 1,291;
+  26.11. 1,289; 28.11. 1,302/1,310/1,328), offen 1,184–1,301 (07.11. 1,299; 27.11. 1,301; 04.11. 1,281; alle
+  anderen ≤ 1,265). Unter ~1,28 schließt die Klappe also nie früh. Zwischen 1,29 und 1,30 kommt beides vor
+  (07.11. und 27.11. offen, 4. Gang; 23./26.11. zu, 5. Gang). Die Dichte ist damit eine notwendige, aber keine
+  hinreichende Bedingung. Ein zweiter Einfluss (Gang/Tempo, Trägheit des Ansaugluftfühlers, Kühlmittel) ist offen.
+- **Lambda in den Zügen vom 28.11.:** Gemessen wird Lambda nur alle ~10 s (`LambdaMeasured_CAN`), das Soll-Lambda
+  (`LambdaCommanded_CAN`, PID 0x44) dagegen mit ~40/s. Unter Vollgas läuft das Soll in jedem Zug in einer Rampe von
+  ~0,98 auf den festen Boden **0,845** (Anfettung) und bleibt dort. Die Rampe dauert 2–4 s, eher nach Zeit als nach
+  Drehzahl. Die gemessenen Einzelwerte passen dazu (0,834–0,893 unter Vollgas). Im **4. Gang** schließt die Klappe genau
+  in dem 250er-Band, in dem das Soll 0,845 erreicht (mittags 6750, abends 6500/6750, einmal 250/min früher). Im
+  5. Gang gleich oder 250–750/min später. Im **3. Gang** steht das Soll schon ab ~6250 auf 0,845, die Klappe bleibt aber
+  offen bis zum Limiter (~7000–7100). Beim Limiter-Eingriff fällt das Soll kurz auf 0,815–0,822. Den
+  Zeitzusammenhang „Anfettung voll, dann Klappe zu“ gibt es also nur im 4./5. Gang. Ein Hinweis auf Bauteilschutz
+  (Abgas-/Kat-Temperaturmodell) bei langer Hochlast in den hohen Gängen? Ungeprüft. Die Kat-Temperatur wird nur
+  alle 10 s abgefragt.
