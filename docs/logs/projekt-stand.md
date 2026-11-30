@@ -7839,3 +7839,51 @@ Auffaelligkeiten:
 - dgm_gap: candump-2026-11-28_120849 t=557-561s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
 - dgm_gap: candump-2026-11-28_120849 t=566-575s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
 - dgm_gap: candump-2026-11-28_120849 t=609-615s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
+
+## Automatischer Lauf: 5 neue CAN-Logs uebernommen (2026-11-30)
+
+- `candump-2026-11-30_080808`, Masse=1188.5kg (Tank ~39.6 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-11-30_143248`, Masse=1209.0kg (Tank ~37.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 30% der Fahrt (0x340))
+- `candump-2026-11-30_155654`, Masse=1260.6kg (Tank ~35.7 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-11-30_161047`, Masse=1260.5kg (Tank ~35.5 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-11-30_162650`, Masse=1260.2kg (Tank ~35.2 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+- pcm_sender_deviation: candump-2026-11-30_161047: H-A1-15 Taktabweichung -25.2 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-11-30_161047: H-A1-16 Taktabweichung -30.0 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-11-30_161047: H-A1-19 Taktabweichung -36.8 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-11-30_161047: H-A1-21 Taktabweichung -46.3 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-11-30_161047: H-A1-22 Taktabweichung -48.2 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-11-30_162650: H-A1-15 Taktabweichung -27.9 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-11-30_162650: H-A1-16 Taktabweichung -26.6 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+
+## Grip Circle je Reifensatz: NS-R2, Hankook, Falken (2026-11-30)
+
+**Auftrag (Nutzer 30.11.):** drei Grip Circles (g-g-Diagramme, hier gleichbedeutend mit Kraftkreis), getrennt je
+Reifensatz und überlagert. Neues Skript `scripts/grip_circle_by_tire.py` (nutzt `can_traction_circle.load_log`,
+parallel über `memguard.bounded_map`, gestartet mit `run_capped.sh`). Reifengrenzen: NS-R2 bis
+`candump-2026-10-01_142300`, Hankook bis `candump-2026-11-18_155537`, Falken ab `candump-2026-11-21_112203`.
+
+**Methode:** `LateralAcc_CAN`/`LongitudinalAcc_CAN`, 0,5-s-Mittel (wie die 0,5-s-Spitze im Fahrzeugmodell), Schalten
+(Kupplung + 1 s) und v < 20 km/h raus. Hülle je 15°-Sektor als 99,5-%-Perzentil (gepunktet: Maximum; liegt wegen der
+Glättung fast deckungsgleich). Für Quer/Bremsen/Beschleunigen gilt jeweils der größere der beiden Sektoren an der Achse.
+ABS/TCS-Proben (`ABS_Active_CAN`, `TCS_Active_CAN`) eigens markiert.
+
+| Reifen | Logs | Fahrzeit | Außen (Median) | quer − | quer + | Bremsen | Beschl. | ABS/TCS-Proben (Median r) |
+|---|---|---|---|---|---|---|---|---|
+| Nankang NS-R2 | 52 | 12,3 h | 20,5 °C | 0,79 | 0,89 | 0,95 | 0,53 | 662 (0,73 g) |
+| Hankook RS3 (abgefahren) | 74 | 22,6 h | 9,5 °C | 0,77 | 0,80 | 0,75 | 0,55 | 384 (0,63 g) |
+| Falken HS02 | 34 | 8,2 h | 3,1 °C | 0,61 | 0,70 | 0,76 | 0,45 | 194 (0,37 g) |
+
+**Einordnung:**
+- Alle Sektoren haben genug Proben; die Hülle zeigt trotzdem vor allem, wie hart gefahren wurde. Belegte Grenzen
+  gibt es nur dort, wo ABS/TCS eingreifen: beim NS-R2 ABS-Bremsungen bei ~0,9 g (damit liegt die Bremsgrenze über
+  `BRAKE_CAP_G` 0,762 g, der aus Bremsereignissen stammt; nicht nachgeprüft, welcher Wert ins Modell gehört), dazu
+  TCS beim Herausbeschleunigen. Beim Falken greift TCS schon bei r ≈ 0,37 g ein: Glätte/Nässe bei ~3 °C, kein Maß für
+  den Reifen bei trockener Fahrbahn.
+- Temperatur, Nässe und Fahrweise unterscheiden sich je Satz; die Tabelle ist kein reiner Reifenvergleich. Die
+  Falken-Basis ist mit 8,2 h und nur Kälte noch dünn.
+- Quer +/− unterscheiden sich bei allen drei Sätzen (+ größer). Welche Richtung + ist, ist hier nicht nachgeprüft;
+  Ursache (Straßenführung, Rechts-/Linkskurven-Mix, Sensorversatz) offen.
+- Fahrzeugmodell/Rundensimulation bleiben unverändert (Regel: keine Grip-Rechnungen auf Winterreifen ohne Nutzerentscheid).
