@@ -127,6 +127,18 @@ anzeigen). Neustart von Hand, z.B. nach einem Deploy:
 Seit 2026-11-18 ruft der Autostart nur noch `canlogs-autostart.sh` auf (siehe nächster Abschnitt), das die
 beiden `respawn.sh`-Zeilen erst startet, wenn der Stick hängt.
 
+### Dash 1 / Dash 2 (seit 2026-11-30)
+
+`canlogs-autostart.sh` startet `dash2_gui.py` (Dash 2: gleiches Bild wie Dash 1 bei 1920x1080, skaliert mit der
+Fenstergröße, ohne Testmodus). Zurück auf Dash 1 (`dash_gui.py`, unverändert):
+`echo 1 > /home/pi/canlogs/dash_version`, dann neu starten. Datei löschen = wieder Dash 2. Die Datei liegt auf
+dem Stick, das Umschalten braucht also kein `overlayroot-chroot`. Von Hand neu starten bei Dash 2:
+`pkill -f "python3 /home/pi/canlogs/dash2_gui.py"`, Log `applogs/dash2_gui.log`.
+
+Einmalig für Dash 2: Symlinks `canlogs/dash2_gui.py` und `canlogs/test_dash2_gui.py` -> `repo/scripts/`,
+`canlogs-autostart.sh` neu nach `/usr/local/bin/` (Rezept im nächsten Abschnitt). Fenster statt Vollbild zum
+Testen: `MX5_FULLSCREEN=0`, Größe aus `~/.kivy/config.ini` (`[graphics] width/height`).
+
 ## Log-Stick-Prüfung beim Boot (seit 2026-11-18)
 
 Anlass: Am 18.11. morgens fehlte der Stick beim Boot. Das Display war schwarz mit Mauszeiger, nichts wurde
@@ -160,7 +172,7 @@ Danach neu starten (die Basis bleibt nach `overlayroot-chroot` oft `rw`, erst de
 - Repo-Checkout auf dem Pi: `/home/pi/canlogs/repo` (SSD, nicht im Overlay), Branch `deployed`,
   `receive.denyCurrentBranch=updateInstead`. Der Pi braucht weder Internet noch GitHub-Zugang.
 - Die Dateien, die autostart/`respawn.sh`/`can-logger.service` aufrufen, sind in `canlogs/`
-  **Symlinks** ins Repo: `can_backend.py`, `dash_gui.py`, `session_logger.py`, `status_gui.py`,
+  **Symlinks** ins Repo: `can_backend.py`, `dash_gui.py`, `dash2_gui.py`, `session_logger.py`, `status_gui.py`,
   `tpms_poller.py`, `uds_did_sweep.py`, `test_*.py`, `mx5_top_view.png`, `fonts/`
   (-> `repo/scripts/`), `respawn.sh` (-> `repo/scripts/pi-config/`), beide HSCAN-DBC
   (-> `repo/data/can/`). Pfade in Units/autostart bleiben dadurch unverändert. Ein neues Skript,
@@ -181,6 +193,14 @@ Danach neu starten (die Basis bleibt nach `overlayroot-chroot` oft `rw`, erst de
 (Vertrag und Verhalten im Kommentar über `load_plugins`). Je Plugin erscheint auf dem Status-Screen
 ein Knopf; echte Fahrt (logging) schaltet immer auf den Drive-Screen. Fehler landen in
 `applogs/dash_gui.log`, das Dash läuft weiter. Anderer Ordner: Umgebungsvariable `MX5_PLUGIN_DIR`.
+
+Nur Dash 2 (seit 2026-11-30): `BUTTON = False` in `mx5_plugin.py` lässt den Knopf weg, `wants_screen() -> bool`
+zeigt den Screen von selbst, solange es True liefert (alle 0,2 s im GUI-Thread gefragt, darf nicht blockieren).
+Vorrang: Fahrt > per Knopf geöffnetes Plugin > Plugin, das sich zeigen will > Status-Screen. Schließt man es,
+bleibt es zu, bis `wants_screen()` einmal False war. Skalieren mit dem Fenster: Größen mit `dash2_gui.UI.s`
+multiplizieren und an `UI.s` binden (Dash 1 kennt das nicht, dort fehlt `dash2_gui` → mit `try/except ImportError`
+auf 1,0 zurückfallen). `import dash2_gui` liefert das laufende Dash, auch wenn es als Skript gestartet ist
+(trägt sich selbst unter dem Namen ein, seit 30.11. abends; vorher bekam ein Plugin eine Kopie mit festem 1,0).
 
 Ein Plugin ist ein eigenes Repo, deployt wie dieses (Checkout mit `updateInstead`), z. B. ETS2:
 ```
