@@ -26,7 +26,12 @@ Hilft das nicht: Stick im blauen USB-Port prüfen.</span>" &
 done
 [ -n "$msg" ] && kill "$msg" 2>/dev/null
 
+# Dash 2 (dash2_gui.py, skaliert mit der Fenstergroesse, seit 30.11.2026) ist Standard. Zurueck auf Dash 1:
+# echo 1 > /home/pi/canlogs/dash_version und neu starten (Datei liegt auf dem Stick, nicht im Overlay).
+DASH=dash2_gui.py
+[ "$(cat "$M/dash_version" 2>/dev/null)" = 1 ] && DASH=dash_gui.py
+
 # respawn.sh startet beide Prozesse nach einem Absturz neu (Ausgabe: /home/pi/canlogs/applogs/<skript>.log).
 DISPLAY=:0 "$M/respawn.sh" can_backend.py &
-DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 MX5_FULLSCREEN=1 "$M/respawn.sh" dash_gui.py &
+DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 MX5_FULLSCREEN=1 "$M/respawn.sh" "$DASH" &
 wait

@@ -4,6 +4,12 @@
 
 ## Kurzüberblick: aktueller Stand (2026-09-30)
 
+**Status 2026-11-30 — Dash 2 (`dash2_gui.py`): skaliert mit der Fenstergröße, im Repo, noch nicht auf dem Pi.**
+Bei 1920×1080 pixelgleich zu Dash 1 (lokal geprüft), sonst wächst oder schrumpft alles mit gleichen Proportionen und
+scharfer Schrift (16:9 mittig, Ränder in Hintergrundfarbe). Testmodus (Checkliste) entfernt. Dash 1 bleibt
+unverändert als Rückfall: `echo 1 > /home/pi/canlogs/dash_version` + Neustart. Logbuch: „Dash 2: skaliert mit der
+Fenstergröße…“ (30.11.). Offen: Deploy und Sichtprüfung auf dem Pi (Vollbild und 7"-Fenster, Touch).
+
 **Status 2026-11-04 — Tankanzeige im Dash aus dem Kraftstoffzähler (seit 04.11. auf dem Pi; Init-0 des Gebers nach Zündung an wird seit 04.11. verworfen, Tankstopp 04.11. offline nachgespielt: Volltanken nach 3 s).**
 Die KRAFTSTOFF-Kachel zeigt 100 % = 45 l nach dem Volltanken und 0 % = 9,5 l Rest, dazwischen linear. `can_backend.py`
 zählt ab dem Volltanken `FuelConsumption_Counter` (0x420, 4913/l) herunter. Der Tankgeber erkennt nur noch Tankstopps
@@ -326,7 +332,7 @@ Kraftstoff-/Wegzähler, i-stop, Kamera u. a.) stehen gesammelt in
     das per `KeyState` (0x050) automatisch pro Fahrt ein `candump -l -r 16 MiB`-Log startet/stoppt.
     Gepackt wird seit 10.10. getrennt davon per `canlogs-pack.timer`, nur wenn kein candump läuft.
   - 10"-Touchdisplay: `dash_gui.py` (Kivy) + `can_backend.py` (seit 16.09., `status_gui.py` ist nur noch
-    Fallback). Was wann läuft: [`pi-runtime-state.md`](pi-runtime-state.md).
+    Fallback). Nachfolger `dash2_gui.py` (skalierbar, 30.11.) im Repo, noch nicht deployt. Was wann läuft: [`pi-runtime-state.md`](pi-runtime-state.md).
 - **DBC:** `data/can/MX5ND_6thGenMazda_HSCAN_extended.dbc` ist die primäre, laufend gepflegte
   Datei (alle Fixes/Funde). `_HSCAN.dbc` bleibt bewusst unverändertes Upstream-Original
   (`berumiya/CAN_DBC_6thGenMazda`, CC-BY-4.0).

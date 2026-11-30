@@ -7384,3 +7384,84 @@ informativ): ohne Tempomat P(1 | APP < 20 %) 0,012–0,024, passt zur Last-Deutu
 
 **Belegt/verworfen:** nichts bestätigt, nichts verworfen. DBC unverändert. H-B-02/03/06 brauchen noch einen
 Holdout-Tag, dann ist Regel 1 für sie erfüllt.
+
+## Dash 2: skaliert mit der Fenstergröße, Testmodus raus (2026-11-30)
+
+**Anlass:** Das Display im Auto ist ein 10"-Panel (EDID „MPI7002“, 180×130 mm). Der Compositor betreibt es mit
+1920×1080, und `dash_gui.py` übernimmt im Vollbild genau diese Größe. Zum Test lief das Dash auf dem Pi als
+1024×600-Fenster (7"-Emulation): `~/.kivy/config.ini` 1024×600, `wlr-randr --scale 1.3` (1024 logische Pixel ≈ 7"
+auf dem 10"-Panel), `MX5_FULLSCREEN=0`. Ergebnis: Schrift und Kacheln überlappen. Ursache: Dash 1 rechnet fast alle
+Größen in festen Pixeln für 1920×1080 (Höhen, Breiten, Abstände, Schrift in `sp` bei Dichte 1, Rahmenradius,
+Strichstärke, LED-Durchmesser 104 px usw.).
+
+**Wunsch des Nutzers:** bei 1920×1080 optisch unverändert, sonst mit dem Fenster wachsen oder schrumpfen, mit
+gleichen Proportionen. Rückfall auf Dash 1 muss jederzeit gehen.
+
+**Umsetzung (`scripts/dash2_gui.py`, neu; `dash_gui.py` unverändert):**
+- Jede feste Größe aus Dash 1 gilt als Wert bei 1920×1080 und wird mit s = min(B/1920, H/1080) multipliziert. Das
+  gilt auch für die Schrift: sie wird in der neuen Größe gerastert und nicht als Bild gestaucht. Helfer
+  `scaled(widget, height=…, font_size=…)` merkt sich die Basiswerte (WeakKeyDictionary) und setzt sie bei jedem
+  Wechsel von `UI.s` neu. Rahmen (Radius 8, Strich 1,2), Segmentlücke im Drehzahlbalken und der rote Trenner
+  unter km/h (Breite von „188“ in der Hero-Schrift) rechnen in ihrem Redraw mit `UI.s`.
+- Das Dash liegt als 16:9-Fläche mittig im Fenster, also mit Rändern in `BG`, wenn das Seitenverhältnis abweicht.
+  Bei 1024×600 sind das 1024×576 mit 12 px Rand oben und unten.
+- Logik (refresh, Simulation, Zustandswechsel, Plugins) erbt Dash 2 von Dash 1. Neu geschrieben sind nur die
+  `__init__`-Layouts. Die Dash-1-Basisklassen sind beim Import fest gebunden (`_Panel1`, `_TpmsCarView1`).
+- **Testmodus (Checkliste) entfernt** (Nutzer: uralt, ungenutzt): kein Screen, kein Knopf „Testmodus starten“.
+  In Dash 1 bleibt er, bis Dash 1 ganz rausfliegt.
+- **Gefundener Fehler beim Umskalieren:** Beim Verkleinern meldet das Fenster (Xwayland) die Größen kurz
+  hintereinander als 1024 → 1920 → 1024. Kivys Layout-Trigger ließ den sichtbaren Screen und das Fenster-Layout
+  dann auf der vorletzten Größe stehen. Abhilfe: In `_fit_window` werden Wurzel-Layout und ScreenManager sofort
+  gesetzt und `sm.do_layout()` direkt aufgerufen.
+- Plugins (ETS2) bauen ihre Screens selbst und skalieren nur, wenn sie `dash2_gui.UI.s` beachten. Noch nicht
+  angepasst, bei 1920×1080 ohne Belang.
+
+**Prüfung (lokal, Kivy 2.3.1 wie auf dem Pi, Python 3.12 in einer Wegwerf-venv):**
+- Prüfskript rendert Status-, Drive- und (nur Dash 1) Testmodus-Screen mit festen Werten und fester Uhrzeit,
+  exportiert über `export_to_png` (der Framebuffer-Screenshot war nach Größenwechseln unzuverlässig).
+- **1920×1080: Dash 1 und Dash 2 pixelgleich**, 0 von 2 073 600 Pixeln abweichend, Status- und Drive-Screen.
+  Der Testmodus war vor dem Entfernen ebenfalls pixelgleich.
+- Start in 1920×1080, dann Fenster auf 1024×600 verkleinern = pixelgleich zum direkten Start in 1024×600, mit
+  festem und mit veränderbarem Fenster. 1280×800 (16:10) ergibt Ränder oben und unten, sonst dasselbe Bild.
+- `test_dash2_gui.py`: 6 neue Tests (Skalenrechnung, Schrift/Höhe/Rahmen folgen `UI.s`, Trennerbreite, kein
+  Testmodus-Knopf) und alle 47 Tests aus `test_dash_gui.py` noch einmal mit den Dash-2-Klassen. Alle grün, Dash 1
+  weiter 47/47.
+- Nebenbefund, unverändert übernommen: Im Testmodus von Dash 1 überlappt die Livewerte-Tabelle die
+  Pedal-Kacheln (fest 20 px je Zeile, zu wenig Platz). Mit dem Testmodus in Dash 2 erledigt.
+
+**Umschalten:** `canlogs-autostart.sh` startet `dash2_gui.py`, außer `/home/pi/canlogs/dash_version` enthält `1`
+(dann Dash 1). Die Datei liegt auf dem Stick, das Zurückschalten braucht also kein `overlayroot-chroot`. Einmalig
+nötig: Symlinks `dash2_gui.py`/`test_dash2_gui.py` in `canlogs/` und das neue `canlogs-autostart.sh` nach
+`/usr/local/bin/` (SETUP.md, „Dash 1 / Dash 2“).
+
+**Probelauf auf dem Pi (20:04–20:06, ohne Deploy):** `dash2_gui.py` aus `/tmp/dash2test` (Symlinks auf
+`repo/scripts/dash_gui.py`, `fonts`, `lamps`, `mx5_top_view.png`), Dash 1 so lange gestoppt. Der deployte
+`dash_gui.py` (8ccaf4f) ist gleich dem lokalen.
+- Vollbild 1920×1080: startet ohne Fehler, gleiches Layout wie Dash 1 (Pixelvergleich hier nicht möglich, Live-Werte
+  und Screen unterschiedlich: Dash 1 stand auf Status, Dash 2 auf Drive).
+- 7"-Fenster (1024×600, Skalierung 1,3): wie lokal, alle Kacheln passend, Schrift scharf.
+- **Ungeklärt:** 10 s nach dem Start von Dash 2 lief eine Simulation an (`candump-2026-11-30_143248`, Kind des
+  Dash-2-Prozesses, 20:04:44). Im Code startet sie nur ein Tipp auf den Sim-Knopf, und ohne Tipp auf eine Zeile
+  wäre das neueste Log (16:26:50) gewählt worden. Also zwei Touch-Eingaben, Nutzer gefragt.
+- Danach zurückgestellt: Skalierung 1, `config.ini` wie vorher, Dash 1 im Vollbild unter `respawn.sh` (Simulation
+  läuft weiter, Dash 1 zeigt den Beenden-Knopf).
+
+**Stand:** im Repo, **nicht deployt**. Offen: Deploy (Symlinks, `canlogs-autostart.sh` per `overlayroot-chroot`,
+Neustart), Touch im Fenstermodus.
+
+**Nachtrag (abends): Plugins ohne Knopf, die sich selbst zeigen (nur Dash 2).** `mx5_plugin.py` darf zusätzlich
+`BUTTON = False` (kein Knopf auf dem Status-Screen) und `wants_screen() -> bool` haben. Das Dash fragt alle 0,2 s
+und zeigt den Screen, solange True kommt. Vorrang: Fahrt > per Knopf geöffnetes Plugin > Plugin, das sich zeigen
+will > Status-Screen. „Zurück“ schließt es, bis `wants_screen()` einmal False war, sonst käme es sofort wieder.
+Eine Ausnahme in `wants_screen()` zählt als False und landet im Log. 4 neue Tests (57 insgesamt grün, dreimal
+hintereinander). Ein Lauf vorher scheiterte einmal an `test_sim_loop_replays_whole_log_until_stopped`
+(Dash 1, echte Prozesse mit `sleep`, zeitabhängig), danach nicht mehr reproduzierbar.
+Das ETS2-Plugin (eigenes Repo) skaliert noch nicht mit, Anpassung dort. Vertrag in SETUP.md, „Dash-Plugins“.
+
+**Nachtrag 2: `import dash2_gui` im Plugin sah eine Kopie.** Läuft Dash 2 als Skript, heißt das Modul `__main__`.
+`import dash2_gui` in einem Plugin lud deshalb eine zweite Kopie mit eigenem `UI`, deren Faktor fest auf 1,0 blieb.
+Ein Plugin, das sich an die Doku hielt, skalierte also nicht (an einem Plugin aufgefallen). Fix: `dash2_gui.py`
+trägt sich beim Skriptstart als Erstes in `sys.modules["dash2_gui"]` ein. Geprüft mit einem Test-Plugin im
+echten Skriptstart (Fenster 800×600): vorher Plugin 1,0 / Dash 0,4167 und verschiedene `UI`-Objekte, nachher
+dasselbe Objekt und 0,4167. Der Test dazu (`test_plugin_importing_dash2_gui_sees_the_running_scale`) startet das
+Skript, braucht ein Display und schlägt ohne den Fix fehl. 58 Tests grün.
