@@ -7465,3 +7465,11 @@ trägt sich beim Skriptstart als Erstes in `sys.modules["dash2_gui"]` ein. Gepr�
 echten Skriptstart (Fenster 800×600): vorher Plugin 1,0 / Dash 0,4167 und verschiedene `UI`-Objekte, nachher
 dasselbe Objekt und 0,4167. Der Test dazu (`test_plugin_importing_dash2_gui_sees_the_running_scale`) startet das
 Skript, braucht ein Display und schlägt ohne den Fix fehl. 58 Tests grün.
+
+**Deploy (20:40–20:43):** Commit `71afe44` auf Branch `dash2-2026-11-30`, nach GitHub gepusht, dann
+`git push car HEAD:deployed` (Fast-Forward von `8ccaf4f`). Symlinks `dash2_gui.py`/`test_dash2_gui.py` in
+`canlogs/` angelegt, Tests auf dem Pi grün (`test_dash_gui.py`, `test_dash2_gui.py`; der Skripttest ist ohne Display
+übersprungen). `canlogs-autostart.sh` per `overlayroot-chroot` in die SD-Basis (im Chroot ist der Stick nicht
+eingehängt, darum per `tar`-Pipe wie in SETUP.md). Neustart: Dash 2 kommt über den Autostart, Status-Screen wie
+bisher mit ETS2-Knopf, keine Plugin-Fehler im Log, `/media/root-ro` wieder ro. Vorher geprüft: kein candump, keine
+Simulation.

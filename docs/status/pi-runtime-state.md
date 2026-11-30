@@ -11,6 +11,13 @@ Reproduzierbarkeit beschreibt [`../../scripts/pi-config/SETUP.md`](../../scripts
 - `throttled=0x0`, keine failed units, `/media/root-ro` ro, Stick 2,7 GB belegt, 106 GB frei.
 - Alle Fahrt-Logs gepackt. Repo-Kopien der Overlay-Dateien sind identisch mit dem Unterbau.
 
+**Nachtrag 2026-11-30 (abends):** `deployed` = `71afe44` (Branch `dash2-2026-11-30`, Fast-Forward von `8ccaf4f`, noch
+nicht in `main`). Neu: **Dash 2** (`dash2_gui.py`, skaliert mit der Fenstergröße, ohne Testmodus) startet per
+`canlogs-autostart.sh` (SD-Basis aktualisiert, danach Neustart 20:42, `/media/root-ro` wieder ro). Neue Symlinks
+`canlogs/dash2_gui.py`, `canlogs/test_dash2_gui.py`. Log: `applogs/dash2_gui.log`. Zurück auf Dash 1:
+`echo 1 > canlogs/dash_version` + Neustart. Tests auf dem Pi grün (Dash 1 47/47, Dash 2 inkl. Dash-1-Tests).
+Dash-Plugins: zusätzlich eines ohne Knopf, das sich selbst zeigt (eigenes Repo, nicht hier dokumentiert).
+
 **Nachtrag 2026-11-22 (spät):** `deployed` = `a58710b`, PCM-Kampagne **Stufe 1** (voller Mode-22-DID-Sweep) nach
 Freigabe des Nutzers; setzt am Pilotstand an (erste Anfrage DID 0x0300, Block 0x13 erledigt). Erwartet ~80 min
 Motorlauf über die nächsten Fahrten. Sonst unverändert gegenüber `0cce4fe`.
@@ -57,7 +64,7 @@ einer Powerbank. Eine USV ist geplant, siehe Logbuch 10.10. „USV-Recherche“.
 | Was | gestartet von | läuft | Ausgabe |
 |---|---|---|---|
 | `can_backend.py` (Decode-Daemon, UDP-Snapshot Port 51234, sendet selbst nichts) | labwc-`autostart` → `respawn.sh` | immer | `applogs/can_backend.log` |
-| `dash_gui.py` (Kivy-Frontend; Touch nur einfach seit 10.10., `mouse,disable_on_activity`) | labwc-`autostart` → `respawn.sh` | immer | `applogs/dash_gui.log` |
+| `dash2_gui.py` (Kivy-Frontend Dash 2 seit 30.11., erbt Logik aus `dash_gui.py`; Touch nur einfach seit 10.10., `mouse,disable_on_activity`; Dash 1 per `canlogs/dash_version` = 1) | labwc-`autostart` → `canlogs-autostart.sh` → `respawn.sh` | immer | `applogs/dash2_gui.log` |
 | `can-logger.service` → `session_logger.py` (KeyState-Trigger, Kernelfilter auf 0x050) | udev, `BindsTo` `can0` | solange der Adapter steckt | Journal (volatile) |
 | └ `candump -l -r 16777216 can0` | `session_logger`, KeyState ≠ OFF | Zündung an | `candump-*.log`, `clockstate-*`, `ifstats-*` (minütlich) |
 | └ `tpms_poller.py --interval 120` (TPMS, Öl, Lambda/ETC/Klopfen per OBD/UDS) | dito | Zündung an | landet im candump |
