@@ -7346,3 +7346,41 @@ Beifahrer aufgefallen. Scratch `sinus.py`/`lag.py`: 20-s-Fenster auf geraden Abs
   als auf den beiden früheren Sätzen. Das passt zu einem „nervösen“ bzw. leicht instabil wirkenden Auto: weniger
   Untersteuer-Reserve bei hohem Tempo, z. B. durch die Seitensteifigkeit vorne gegen hinten. Die Ursache (Reifenaufbau,
   Laufrichtung, Spur, Profil im Neuzustand) lässt sich aus den Daten nicht trennen.
+
+## PCM-Bits: Kaltstart-Holdout H-B-02/H-B-03, Tag 2 H-B-06, neu H-B-09 Gangnummer 0x165 (2026-11-30, Tageslauf)
+
+**Untersucht:** fünf neue CAN-Logs vom 30.11. (080808 Kaltstart, Öl −2,1 °C, 50 min; 143248 65 min, Öl 27,5 °C;
+155654 3 min; 161047 8 min; 162650 8 min, die letzten drei warm). Stufe 2: 94 010 Kampagnen-Anfragen, davon 94 009
+positiv, 0 NRC. Rotationsgruppe jetzt 10. Abgefragt wurden heute u. a. 0x0478 (080808 n 1140, 143248 n 252) und 0x0914,
+**nicht** F4A4, F443, F40C, F462, F465. Prüfskripte nur im Scratch (`hb_check.py` um H-B-02/03 erweitert, `c1985.py`,
+`g165.py`).
+
+**Gesundheit:** Lambda/Klopfen 39,4–43,9/s, Poller-Antwortquote 99,96–100,00 %, keine `pcm_campaign_*`-Warnung, alle
+H-A1/H-A2-Prüfungen ohne Fehlframe. Taktabweichungen H-A1-15/16/19/21/22 in 161047/162650 −25 bis −48 ppm (ℹ️,
+Einzellogs mit 8 min, Muster wie 27.11.). Eine defekte candump-Zeile in 080808.
+
+**H-B-02 Holdout-Tag 2/3 inkl. Kaltstart:** r 0,9982 / 0,9988, Steigung 0,9979 / 0,9998 × 250/65536, Byte0 max 249
+(080808 Kaltstart / 143248). Weiter nicht bitgleich (floor-Formel 76–78 %).
+
+**H-B-03 Holdout-Tag 2/3 inkl. Kaltstart:** 0x130 Byte7 == round(W(0x0478)·200/65536) zu 99,65 % (080808, Kaltstart)
+und 100,00 % (143248), Maximum 200.
+
+**H-B-06 Holdout-Tag 2/3 (Verhältnisteil) inkl. Kaltstart:** Median W130·2/EngineRPM 0,99945–0,99947, IQR
+0,0005–0,0006 in 080808, 143248, 161047, 162650; 155654 (2,6 min) nicht gezählt (0,99912). F40C-Teil nicht prüfbar.
+
+**H-B-01, H-B-05, H-B-07, H-B-08:** Anker heute nicht in der Rotation, kein Fortschritt. H-B-04 (widerlegt,
+informativ): ohne Tempomat P(1 | APP < 20 %) 0,012–0,024, passt zur Last-Deutung.
+
+**Kandidatensuche:** 81 Kandidaten (58 am 28.11.), 29 neu. Von Hand geprüft:
+- **H-B-09 neu (Kandidat):** 0x165 Byte4 Bits 7..5 (39|3, in der DBC unbelegt) == DID 0x1985 Byte0, in 151456 1403/1404
+  diagonal, Werte 0..6. Drehzahl/v je Wert: 1 → 130,7, 2 → 76,4, 3 → 51,8, 4 → 40,6, 5 → 32,7, 6 → 25,4 rpm/(km/h),
+  also eine Gangnummer. Sie ist **nicht** dieselbe wie `MT_Gear_Actual` (0x0FD 19|3): gleich nur in 85,5 % (151456)
+  bzw. 93,1 % (080808). Die Abweichungen sind vor allem 0x165 = 1 bei `MT_Gear_Actual` = 0 (Stand, Anfahren) und
+  0x165 = 0 bei erkanntem Gang (vermutlich Kupplung getreten bzw. Schalten). Bedeutung offen, Holdout ab Logs nach dem
+  30.11. mit 0x1985 in der Rotation.
+- Noch nicht von Hand geprüft (nächster Lauf): 0x130 Byte7 / 0x166 Byte0 gegen 0x1E04 (vermutlich ein zweites
+  Kupplungspedal-Wort, bestätigt H-B-02/03 nur indirekt, keine neuen Bits), 0x4FA Bit30 gegen 0x036C (Lastflag, vgl.
+  H-B-05), 0x42B Bit7 gegen 0x0378 (OBDb: „Generator control“).
+
+**Belegt/verworfen:** nichts bestätigt, nichts verworfen. DBC unverändert. H-B-02/03/06 brauchen noch einen
+Holdout-Tag, dann ist Regel 1 für sie erfüllt.

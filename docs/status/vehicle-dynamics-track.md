@@ -297,6 +297,15 @@ Simulation `scripts/oschersleben_lap_simulation.py` (NS-R2 aus den Logs): Mittel
 - Radschlupf-Kandidaten aus den 4 `WheelSpeed_CAN`-Kanälen sind **nicht
   belastbar** - dasselbe Rauschniveau (bis 4,5 km/h Abweichung) tritt auch bei
   unbelasteter Geradeausfahrt ohne jede Beschleunigung auf.
+- **Je Reifensatz (30.11.2026, `grip_circle_by_tire.py`, Plot `results/grip_circle_by_tire.png`):**
+  0,5-s-Mittel, ohne Schalten und < 20 km/h, Hülle = 99,5-%-Perzentil je 15°-Sektor, alle 24 Sektoren
+  mit ≥ 50 Proben. Quer −/+ | Bremsen | Beschleunigen [g]:
+  NS-R2 (52 Logs, 12,3 h, ~20 °C) 0,79/0,89 | 0,95 | 0,53;
+  Hankook abgefahren (74 Logs, 22,6 h, ~10 °C) 0,77/0,80 | 0,75 | 0,55;
+  Falken (34 Logs, 8,2 h, ~3 °C) 0,61/0,70 | 0,76 | 0,45.
+  Weiterhin Fahrintensität, nicht Limit; Reifenlimit nur an ABS/TCS-Proben belegt (NS-R2 662, u. a.
+  ABS-Bremsungen bei ~0,9 g; Hankook 384; Falken 194, Median r nur 0,37 g = Eingriffe bei Glätte/Nässe).
+  Temperatur und Fahrbahn unterscheiden sich je Satz, kein reiner Reifenvergleich.
 
 ## Bremsmodell
 

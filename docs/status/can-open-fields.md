@@ -108,6 +108,8 @@ Logs) 326 → 278; größte Reste 0x4DA 48, 0x4FE 48, 0x4D4 34, 0x42B 32, 0x21F 
 **Hypothesen aus der Kandidatensuche (24.11., Register H-B-*, Holdout ab Stufe 2 offen):** 0x165 Byte6-7 =
 Ist-Übersetzung ×1000 (Mode-01 A4; Byte6 = `MT_Gear_Position` ist nur das High-Byte); 0x130 Byte7 =
 round(CPP_PER_MZ-Wort·200/65536) bitgleich (0,5 %/LSB); 0x166 Byte0 ≈ 0,4 %/LSB (DBC-Skala 1,25 falsch), nicht bitgleich.
+**Stand 30.11.:** H-B-02/H-B-03/H-B-06 je 2 von 3 Holdout-Tagen inkl. Kaltstart erfüllt; neu Kandidat H-B-09: 0x165 Byte4
+Bits 7..5 = Gangnummer 0..6 (DID 0x1985), nicht identisch mit `MT_Gear_Actual`.
 
 ## B. Offene Werte mit beobachtetem Verhalten
 
