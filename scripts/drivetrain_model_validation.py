@@ -188,7 +188,7 @@ def model_accel(v_ms, gear, mass_kg=MASS_KG, rho=TORQUE_RHO_REF_KG_M3):
 # Kanalzugriff zentral (CAN fuehrt, OBD als Rueckfall, keine Doppelzaehlung Handy+Pi), siehe
 # datalake_channels.py; top_speed_validation/partial_load_model importieren ihn von hier.
 from datalake_channels import load_channel  # noqa: E402
-from per_log_cache import cached, dir_inventory  # noqa: E402
+from per_log_cache import cached, tile_inventory_for_log  # noqa: E402
 
 # Ergebnis je Log haengt von diesen Dateien ab (Modell, Kanalaufloesung, Steigung, Wind) -
 # aendert sich eine, rechnen die Modellskripte alle Logs neu, sonst nur neue/geaenderte (02.10.).
@@ -507,11 +507,11 @@ def main():
             lazy["elev"], lazy["wind"] = ElevationModel(), _load_wind_cache()
         return wot_segments(con, log_id, elev_model=lazy["elev"], wind_cache=lazy["wind"])
 
-    tiles = dir_inventory(*ELEVATION_TILE_DIRS)
     all_events = []
     for log_id in log_ids:
         events = cached(con, "drivetrain_wot", log_id, lambda: compute(log_id), MODEL_CACHE_DEPS,
-                        extra=(LOG_MASS_OVERRIDE_KG.get(log_id), tiles))
+                        extra=(LOG_MASS_OVERRIDE_KG.get(log_id),
+                               tile_inventory_for_log(con, log_id, ELEVATION_TILE_DIRS)))
         all_events.extend(events)
         if events:
             method = events[0]["detection"]

@@ -110,6 +110,12 @@ Ist-Übersetzung ×1000 (Mode-01 A4; Byte6 = `MT_Gear_Position` ist nur das High
 round(CPP_PER_MZ-Wort·200/65536) bitgleich (0,5 %/LSB); 0x166 Byte0 ≈ 0,4 %/LSB (DBC-Skala 1,25 falsch), nicht bitgleich.
 **Stand 30.11.:** H-B-02/H-B-03/H-B-06 je 2 von 3 Holdout-Tagen inkl. Kaltstart erfüllt; neu Kandidat H-B-09: 0x165 Byte4
 Bits 7..5 = Gangnummer 0..6 (DID 0x1985), nicht identisch mit `MT_Gear_Actual`.
+**Stand 01.12.:** H-B-06 (0x130 Byte5-6 = Drehzahl/2) Verhältnisteil 3/3 Holdout-Tage erfüllt, F40C-Vergleich in einem
+Log knapp unter 90 % (Zeitabgleich bei schnellem Drehzahlwechsel), vom Nutzer am 01.12. als bestätigt gewertet, DBC-Skala `EngineRPM_related_2` jetzt 2,0 rpm/LSB (erste bestätigte Klasse-1-Zuordnung der Kampagne, 16 Bits). H-B-02/03 ohne Anker heute.
+**Stand 03.12.:** H-B-03 (0x130 Byte7 = round(CPP_PER_MZ-Wort·200/65536), bitgleich, % = raw/2) und H-B-02
+(0x166 Byte0 = Kupplungspedal 0,4 %/LSB, r ≥ 0,993, nicht bitgleich) nach 3/3 Holdout-Tagen inkl. Kaltstart vom Nutzer
+bestätigt (16 Bits, Klasse 1). DBC: `Clutch_Pedal_Position_related_2` Skala 1,25 → **0,4 %**; `Clutch_Pedal_Position_raw`
+bleibt Rohwert (Dash/Datalake), Bereich 0..200. H-B-09 Holdout-Tag 1/3.
 
 ## B. Offene Werte mit beobachtetem Verhalten
 
