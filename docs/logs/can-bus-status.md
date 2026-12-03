@@ -7473,3 +7473,124 @@ Skript, braucht ein Display und schlägt ohne den Fix fehl. 58 Tests grün.
 eingehängt, darum per `tar`-Pipe wie in SETUP.md). Neustart: Dash 2 kommt über den Autostart, Status-Screen wie
 bisher mit ETS2-Knopf, keine Plugin-Fehler im Log, `/media/root-ro` wieder ro. Vorher geprüft: kein candump, keine
 Simulation.
+
+## PCM-Bits: H-B-06 Holdout-Tag 3 und erster F40C-Vergleich, Kandidat 0x4FA Bit30/F404 verworfen (2026-12-01, Tageslauf)
+
+**Untersucht:** vier neue CAN-Logs vom 01.12. (081719 39 min; 143246 63 min; 164836 7 min; 171802 6 min). Stufe 2:
+74 887 Kampagnen-Anfragen, alle positiv, 0 NRC. Rotationsgruppe jetzt 17. Abgefragt wurden heute u. a. F40C
+(143246 n 336, 164836 n 618, 171802 n 435) und F404 (143246 n 1409), **nicht** 0x0478, F4A4, F443, F462, F465, 0x1985,
+0x0914. Prüfskripte nur im Scratch (`hb06.py`, `hb06b.py`, `f404.py`).
+
+**Gesundheit:** Lambda/Klopfen 39,9–42,0/s, Poller-Antwortquote 99,99–100,00 %, keine `pcm_campaign_*`-Warnung, keine
+`pcm_hypothesis_violated`. Taktabweichung H-A1-07 +176,9 ppm und H-A1-21 −26,9 ppm nur in 164836 (ℹ️, 7-min-Log).
+Je eine defekte candump-Zeile in 081719 und 164836.
+
+**H-B-06 Verhältnisteil Holdout-Tag 3/3:** Median W130·2/EngineRPM 0,99950–0,99954, IQR 0,00056–0,00069 in allen vier
+Logs (alle ≥ 5 min). Zusammen mit 28.11. (Kaltstart 222117) und 30.11. (Kaltstart 080808) sind damit drei Tage erfüllt.
+**F40C-Teil erstmals prüfbar:** |W130 − F40C/8| ≤ 2 in 91,67 % (143246), **89,81 %** (164836) und 93,56 % (171802).
+Die Ausreißer liegen nur bei schnellem Drehzahlwechsel (Median |dn/dt| 580–960 rpm/s gegen 26–43 rpm/s bei den Treffern);
+bei |dn/dt| < 200 rpm/s stimmen 96,7–100 %. Das ist Zeitabgleich zwischen Diagnoseantwort und Broadcast, kein
+Skalenwiderspruch. floor-gleich wie bei der Herleitung nur 46–57 %. Formal ist die F40C-Teilvorhersage in 164836
+knapp verfehlt, deshalb bleibt H-B-06 auf „hypothese“; ob die Bestätigung trotzdem gilt, entscheidet der Nutzer.
+
+**Neuer Kandidat 0x4FA Bit30 gegen F404 Byte0 Bit7 (berechnete Last ≥ 50 %), verworfen (V-B-01):** an 143246
+(Grundrate Bit30 0,032) beste Schwelle L ≥ 141 mit 99,08 % gleich, P(1 | L ≥ 141) nur 0,848 (n 46), Fehltreffer
+gehäuft bei L 128–152 mit Bit 0. Die absolute Last (H-B-05, F443) erklärt das Bit deutlich besser; der Treffer kommt
+über die Korrelation beider Lastgrößen zustande. H-B-05 bleibt, ohne F443 heute kein Fortschritt.
+
+**H-B-01/02/03/05/07/08/09, H-P0-01/02:** Anker heute nicht in der Rotation, kein Fortschritt. Die drei am 30.11.
+vorgemerkten Kandidaten (0x1E04, 0x036C, 0x0378) sind weiter nicht von Hand geprüft.
+
+**Belegt/verworfen:** nichts bestätigt, V-B-01 verworfen. DBC unverändert.
+
+### Wochenbilanz (01.12., eine Woche nach 24.11.)
+
+| Klasse | bestätigt | in Prüfung (Register) |
+|---|---|---|
+| 1 Messwert | 0 | 48 Bits: H-B-01 0x165 B6–7 (16), H-B-02 0x166 B0 (8), H-B-03 0x130 B7 (8), H-B-06 0x130 B5–6 (16) |
+| 2 Zustand/Flag | 1 (H-A2-07) | 7 Bits: H-B-05 0x4FA Bit30, H-B-07 0x0FD Bit3, H-B-08 0x20A Bit39/24, H-B-09 0x165 Bits 39..37 |
+| 3 Zähler/Prüfsumme | 48 (A2, 22.11.) | – |
+| 4 Konstante/Reserve | H-A2-06 (0x4FA B7) | nicht getrennt gezählt |
+| 5 Rest | – | – |
+
+Fortschritt je ID: Bewegung nur bei 0x130 (B5–7, je 3/3 bzw. 2/3 Holdout-Tage), 0x166 B0, 0x165 (B4, B6–7), 0x4FA Bit30,
+0x0FD Bit3, 0x20A. Bei 0x4DA, 0x4FE, 0x4D4, 0x42B, 0x21F noch kein Kandidat aus der Kampagne. Die Zahl der offenen
+Bits (278 am 22.11.) ist nicht neu gerechnet, weil noch nichts aus der Kampagne bestätigt ist. Engpass ist die Rotation:
+die Anker-DIDs der offenen Hypothesen (0x0478, F4A4, F443, F462, F465, 0x1985) kommen nur alle paar Tage dran.
+
+### Nachtrag 01.12.: H-B-06 bestätigt (Nutzer-Ja)
+
+Auf die Rückfrage im Tageslauf hat der Nutzer H-B-06 bestätigt: der Verhältnisteil hält an 3 Holdout-Tagen inkl.
+Kaltstart, die F40C-Teilabweichung in 164836 (89,81 %) gilt als Zeitabgleich bei schnellem Drehzahlwechsel. Register:
+H-B-06 → „bestaetigt“, Klasse 1, 16 Bits (0x130 Byte5–6). DBC: `EngineRPM_related_2` Skala 0,5 → **2,0 rpm/LSB**,
+Kommentar ergänzt (Name unverändert, damit `dash_gui`/`can_backend`/`status_gui` LIVE_SIGNALS und
+`can_retest_maybe_signals.py` weiter passen). Probe: Rohwert 0x017F → 766 rpm (F40C damals 767,5). Auf dem Pi erst mit
+dem nächsten Deploy wirksam; betrifft dort nur die Testmodus-Liste, nicht die Fahranzeige. Nicht committet.
+
+## PCM-Bits Tageslauf 02.12.2026
+
+Vier neue Logs (074006 82 min Motor, Kaltstart Kühlmittel 1 °C; 145918 39 min; 161500/162743 je 3 min). Gesundheit
+sauber (Poller 100 %, Lambda/Klopfen 40–44/s, 0 NRC), keine `pcm_campaign_*`-Warnung, keine A1/A2-Verletzung.
+Anker der offenen Hypothesen nur in **074006** (Rotationsgruppe mit F4A4/F4A6/F443/F462/F465); die anderen drei Logs
+ohne passende DID. Prüfskript im Scratch (wie 28.11./30.11., erweitert um F465/F462/F4A6).
+
+**Holdout-Fortschritt (074006, Kaltstart):**
+- H-B-01 (0x165 B6–7 = F4A4 B2–3): bitgleich 98,94 % (n 2268) → **Tag 2/3**.
+- H-B-07 (0x0FD Bit3 = F465 B1 Bit6): 99,72 % gleich bei Anker-Grundrate 0,092 (n 1411) → **Tag 1/3 inkl. Kaltstart**.
+  Nebenbefund: F465 B1>>4 ist in 81 % der Abtastungen 0, sonst fast immer „aktueller Gang + 1“ (5 ↔ 4., 6 ↔ 5./4.,
+  4 ↔ 3., 3 ↔ 2.) – sieht nach Hochschalt-Empfehlung aus (0 = keine). Nur Deutung, nicht geprüft.
+- H-P0-02 (Mode-01 0xA6 = km × 10): F4A6/10 − C001_ODO in −0,10…+0,90 km (n 2267), ODO = abgerundeter Wert,
+  monoton → **Tag 1/3 inkl. Kaltstart**.
+- H-B-05 (0x4FA Bit30 = abs. Last ≥ 50 %): **nicht gezählt**, Grundrate 0,040 < 5 % (Vorbedingung). Informativ alle
+  Teilwerte im Sinne der Hypothese: 99,79 % gleich, P(1|W<102) 0,001, P(1|W≥141) 0,978 (n 46).
+- H-P0-01 (Mode-01 0xA4 = Ist-Gang): Übersetzung je Gang konstant (5087/2991/2035/1594/1286/1000), Gang ==
+  MT_Gear_Actual in 94,33 % (n 1675). Stützt die Deutung; die Vorhersage hat keine Quote, bleibt Kandidat.
+
+**H-B-08 am Holdout verletzt (kein Logfehler):** P(Bit39=1 | Moment ≥ 6 %) 0,995 und Bit24 == NOT Bit39 100 % erfüllt,
+aber P(1 | Moment == 0 %) **0,328** (n 64) statt ≤ 0,10. Nach Zeit seit letzter Abtastung mit Moment > 0 (F462 alle
+~0,63 s): 0–1 s 0,562, 1–2 s 0,105, 2–4 s 0,100, > 4 s 0,000. Das Bit fällt erst ~1–2 s nach Moment 0, also eher
+„Schubabschaltung aktiv“ mit Verzögerung (passt zum DBC-Namen FuelNotCut) als Vorzeichen des Moments. Kandidat bleibt,
+Vorhersage nicht gelockert; neue Deutung braucht einen eigenen Anker (z. B. Kraftstoffzähler 0x420). Passend dazu ist
+0x20A 24|1 gegen F462 aus der Kandidatenliste gefallen.
+
+**Kandidatenliste:** 81 → 76. Neu nur 0x20A 1|10 gegen 22:0304 B0 (nur Korrelation, r_pegel ≥ 0,93, exakt 0;
+0304 B0 mit 11 Werten) – nicht von Hand geprüft, ebenso weiter offen 0x1E04/0x036C/0x0378 (vorgemerkt 30.11.).
+Weggefallen u. a. 0x4FA 30|1 gegen F443 (heutige niedrige Grundrate) und 0x200 7|16/39|1 gegen F462.
+
+**Belegt/verworfen:** nichts bestätigt, nichts verworfen. DBC und `status/can-open-fields.md` unverändert.
+
+## PCM-Bits Tageslauf 03.12.2026
+
+Zwei neue Logs (081511 38 min Motor, 170407 40 min). Gesundheit sauber (Poller 100 %, Lambda/Klopfen 40,4–40,6/s,
+0 NRC), keine `pcm_campaign_*`-Warnung, keine A1/A2-Verletzung. Anker offener Hypothesen: **0x0478** in 081511
+(1416 Antworten), **0x1985** und 0x1E04 in 170407 (je ~1407). Prüfskript im Scratch (wie 30.11./02.12.).
+Nebenbei: `drivetrain_model_validation.py` lief heute in den 1800-s-Timeout (script_error), ohne Bezug zur Kampagne.
+
+**Holdout-Fortschritt:**
+- H-B-03 (0x130 B7 = round(W(0x0478)·200/65536)): bitgleich **100,00 %** (Frame davor/danach; nur davor 92,16 %),
+  B7 max 200 (n 1416) → **Tag 3/3**. Regel 1 erfüllt (25.11./30.11./03.12., Kaltstart 30.11.).
+- H-B-02 (0x166 B0 ≈ W(0x0478)·250/65536): r 0,9981, auf Differenzen 0,9770, Steigung 0,9967 × 250/65536 (−0,3 %),
+  B0 max 249 (n 1416); floor-Formel 90,8 % gleich, weiter nicht bitgleich → **Tag 3/3**. Regel 1 erfüllt, aber nur
+  als Korrelation (keine exakte Abbildung, Regel 2).
+- H-B-09 (0x165 B4>>5 = DID 0x1985 B0): 99,93 % gleich mit Frame davor, 100 % mit davor/danach (n 1407), alle Werte
+  0..6 vertreten, einzige Abweichung 6→0 → **Tag 1/3** (kein Kaltstart). Gegen MT_Gear_Actual (0x0FD 19|3) 92,1 %;
+  von 111 Abweichungen sind mindestens 106 vom Typ 1985 = 0 bei MT = Gang, 69–74 mit Kupplung > 50 % (0x130 B7 > 100). Stützt die
+  Deutung „Gang mit Kupplungsbedingung“ (0 = ausgekuppelt/N), der Rest ist nicht geprüft.
+
+**Nicht geprüft:** 0x1E04 (vorgemerkt 30.11.) lag in 170407 vor, ebenso weiter offen 0x036C/0x0378 und 0x20A 1|10.
+Kandidatenliste unverändert 76 (50 exakt) über 174 Logs.
+
+**Belegt/verworfen:** nichts. H-B-02/H-B-03 sind reif für „bestätigt“, Stand bleibt „hypothese“ bis zum Nutzer-Ja
+(wie bei H-B-06). DBC und `status/can-open-fields.md` unverändert.
+
+### Nachtrag 03.12.: H-B-02 und H-B-03 bestätigt (Nutzer-Ja)
+
+Auf die Rückfrage im Tageslauf hat der Nutzer beide bestätigt. Register: H-B-02 und H-B-03 → „bestaetigt“, Klasse 1,
+je 8 Bits. DBC:
+- `Clutch_Pedal_Position_raw` (0x130 63|8): bleibt Rohwert (1,0), weil `dash_gui`/`can_backend` und der Datalake-Kanal
+  `ClutchPosition_CAN_raw` den Rohwert erwarten; Bereich 0..199 → 0..200, Kommentar „BESTAETIGT“ (% = raw/2 exakt).
+- `Clutch_Pedal_Position_related_2` (0x166 7|8): Skala 1,25 → **0,4 %/LSB**, Einheit %, Bereich 0..100; Name unverändert
+  (LIVE_SIGNALS-Testliste, `can_retest_maybe_signals.py`). Probe: Rohwert 249 → 99,6 %. Die alte Skala 1,25 stammte aus
+  der Regression gegen 0x130 in falscher Richtung (0x166 = 1,248 × 0x130, nicht umgekehrt).
+Nicht im Datalake gemappt, daher keine Neuberechnung nötig. Auf dem Pi erst mit dem nächsten Deploy wirksam (nur die
+Testmodus-Liste). Nicht committet.

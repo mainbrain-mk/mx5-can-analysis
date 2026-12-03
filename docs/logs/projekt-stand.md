@@ -7887,3 +7887,35 @@ ABS/TCS-Proben (`ABS_Active_CAN`, `TCS_Active_CAN`) eigens markiert.
 - Quer +/− unterscheiden sich bei allen drei Sätzen (+ größer). Welche Richtung + ist, ist hier nicht nachgeprüft;
   Ursache (Straßenführung, Rechts-/Linkskurven-Mix, Sensorversatz) offen.
 - Fahrzeugmodell/Rundensimulation bleiben unverändert (Regel: keine Grip-Rechnungen auf Winterreifen ohne Nutzerentscheid).
+
+## Automatischer Lauf: 4 neue CAN-Logs uebernommen (2026-12-01)
+
+- `candump-2026-12-01_081719`, Masse=1184.2kg (Tank ~33.8 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-01_143246`, Masse=1206.2kg (Tank ~31.2 l (Tankbuch, Mittel Start/Ende), Beifahrer 32% der Fahrt (0x340))
+- `candump-2026-12-01_164836`, Masse=1256.1kg (Tank ~29.7 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-01_171802`, Masse=1255.9kg (Tank ~29.4 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+- pcm_sender_deviation: candump-2026-12-01_164836: H-A1-07 Taktabweichung +176.9 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-01_164836: H-A1-21 Taktabweichung -26.9 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+
+## Automatischer Lauf: 4 neue CAN-Logs uebernommen (2026-12-02)
+
+- `candump-2026-12-02_074006`, Masse=1197.5kg (Tank ~27.6 l (Tankbuch, Mittel Start/Ende), Beifahrer 24% der Fahrt (0x340))
+- `candump-2026-12-02_145918`, Masse=1177.3kg (Tank ~24.5 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-02_161500`, Masse=1251.2kg (Tank ~23.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-02_162743`, Masse=1251.2kg (Tank ~23.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+- shift_record: Neue Bestzeit 4 -> 3 (downshift): 0.98s (vorher 1.06s), candump-2026-12-02_145918 @ t=1388.9s.
+
+## Automatischer Lauf: 2 neue CAN-Logs uebernommen (2026-12-03)
+
+- `candump-2026-12-03_081511`, Masse=1175.3kg (Tank ~21.9 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-03_170407`, Masse=1173.5kg (Tank ~19.4 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+- script_error: .venv/bin/python scripts/drivetrain_model_validation.py: Exception: Command '['.venv/bin/python', 'scripts/drivetrain_model_validation.py']' timed out after 1800 seconds
