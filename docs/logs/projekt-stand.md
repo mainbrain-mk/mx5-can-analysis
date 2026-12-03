@@ -7919,3 +7919,19 @@ Auffaelligkeiten:
 Auffaelligkeiten:
 - unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
 - script_error: .venv/bin/python scripts/drivetrain_model_validation.py: Exception: Command '['.venv/bin/python', 'scripts/drivetrain_model_validation.py']' timed out after 1800 seconds
+
+## Pipeline: Hoehenkachel-Cacheschluessel je Log (2026-12-03)
+
+Im Tageslauf 03.12. lief `drivetrain_model_validation.py` in den 1800-s-Timeout. Ursache: zwei neue Zips in
+`höhendaten/` (als_33376-5844, als_33377-5844, 02.12. 21:01). Der Cache-Schluessel (`per_log_cache.dir_inventory`)
+enthielt die Dateiliste ALLER Hoehenkacheln, jede neue Kachel machte also alle ~293 Logs ungueltig (Volllast ~6,3 s/Log
+= ~31 min; `top_speed_validation.py` aus demselben Grund alle 295 neu, ~7,5 min). Die Neuberechnung war fachlich nur fuer
+Fahrten nahe der neuen Kacheln noetig (Steigung liest auch die rohen ALS-Zips, `_precise_grade_from_raw_points`).
+Von Hand nachgelaufen (108 s, Cache 295/295).
+
+Fix: `per_log_cache.tile_inventory_for_log(con, log_id, dirs)` ersetzt `dir_inventory`. Schluessel = nur die
+Kachel-Dateien, deren km-Zelle (UTM32 und UTM33, je +-1 km) die GPS-Spur des Logs beruehrt; Dateinamen ohne
+Kachelschema zaehlen immer (vorsichtig). Die Zellen je Log sind selbst gecacht (`data/cache/log_tile_cells`). Einmalige
+Vollneuberechnung beider Skripte am 03.12. abends von Hand angestossen, damit der naechste Tageslauf nur Treffer hat.
+Offen: die beiden neuen Zips sind noch nicht zu `.npz` verarbeitet (`python scripts/elevation_model.py`), das
+betrifft dann nur noch die Logs in ihrer Naehe.

@@ -61,7 +61,7 @@ from drivetrain_model_validation import (
     load_channel, group_runs, gear_channel_is_reliable, infer_gear_from_rpm_speed,
     MODEL_CACHE_DEPS, ELEVATION_TILE_DIRS,
 )
-from per_log_cache import cached, dir_inventory
+from per_log_cache import cached, tile_inventory_for_log
 from performance_simulation import accel, EMPIRICAL_BIAS_FACTOR
 from elevation_model import (
     ElevationModel, get_or_build_trip_bridge_cache, is_near_bridge_latlon, get_raw_ground_points,
@@ -561,11 +561,11 @@ def main():
         return [evaluate_segment(seg, lazy["elev"], con) for seg in raw]
 
     # je Log gecacht (02.10.): nur neue/geaenderte Logs werden neu gesucht und bewertet
-    tiles = dir_inventory(*ELEVATION_TILE_DIRS)
     segments = []
     for log_id in log_ids:
         segments += cached(con, "top_speed", log_id, lambda: compute(log_id), MODEL_CACHE_DEPS,
-                           extra=(LOG_MASS_OVERRIDE_KG.get(log_id), tiles))
+                           extra=(LOG_MASS_OVERRIDE_KG.get(log_id),
+                               tile_inventory_for_log(con, log_id, ELEVATION_TILE_DIRS)))
     con.close()
     print(f"{len(segments)} Segmente gefunden in {len(set(s['log_id'] for s in segments))} Logs")
 
