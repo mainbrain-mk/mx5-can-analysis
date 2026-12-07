@@ -18,6 +18,8 @@ nicht in `main`). Neu: **Dash 2** (`dash2_gui.py`, skaliert mit der Fenstergrö�
 `echo 1 > canlogs/dash_version` + Neustart. Tests auf dem Pi grün (Dash 1 47/47, Dash 2 inkl. Dash-1-Tests).
 Dash-Plugins: zusätzlich eines ohne Knopf, das sich selbst zeigt (eigenes Repo, nicht hier dokumentiert).
 
+**Nachtrag 2026-12-07:** `deployed` = `c7f4ab1` (Branch `pcm-stufe3-2026-12-07`, PR #74, noch nicht in `main`), Fast-Forward von `a5f7789`. PCM-Kampagne **Stufe 3** (Hotlist F443/F465/1985/F462/F4A6/F4A4) nach Freigabe des Nutzers; Rotation pausiert (Stand Gruppe 2 bleibt in `state.json`). Sonst nur DBC-Kommentar und Doku. Kein Neustart nötig: Auto stand (kein `can0`, kein Poller), der `tpms_poller` liest die Konfiguration beim nächsten Start.
+
 **Nachtrag 2026-11-22 (spät):** `deployed` = `a58710b`, PCM-Kampagne **Stufe 1** (voller Mode-22-DID-Sweep) nach
 Freigabe des Nutzers; setzt am Pilotstand an (erste Anfrage DID 0x0300, Block 0x13 erledigt). Erwartet ~80 min
 Motorlauf über die nächsten Fahrten. Sonst unverändert gegenüber `0cce4fe`.
