@@ -7594,3 +7594,111 @@ je 8 Bits. DBC:
   der Regression gegen 0x130 in falscher Richtung (0x166 = 1,248 × 0x130, nicht umgekehrt).
 Nicht im Datalake gemappt, daher keine Neuberechnung nötig. Auf dem Pi erst mit dem nächsten Deploy wirksam (nur die
 Testmodus-Liste). Nicht committet.
+
+## PCM-Bits Tageslauf 06.12.2026
+
+Drei neue Logs (142622 7 min Motor, 143537 16 min, 145455 18 min mit Beifahrer). Gesundheit sauber (Poller 100 %,
+Lambda/Klopfen 40,5–40,9/s, 0 NRC), keine `pcm_campaign_*`-Warnung, keine Hypothesen-Verletzung (34 geprüft).
+Die ℹ️-Taktabweichungen (+215…+228 ppm, H-A1-08 −129 ppm) betreffen nur 142622, das Log mit dem Uhrsprung −6,88 s
+(clockjump-20261206-142739, `clock_state=rtc`). Fast gleicher Versatz über alle Sender spricht für die Pi-Uhr
+(Nachstellen nach dem Sprung), nicht für das PCM. Nicht weiter verfolgt, weil es nur ein Einzellog ist.
+Rotation heute: F401–F40F (142622/143537), F413–F433 und F441–F44C (145455). Von den Ankern offener Hypothesen liegt
+nur **F443** vor (145455, n 526). Prüfskript im Scratch: 0x4FA-Frame davor, Zeitbezug per Versatz geprüft.
+
+**Holdout-Fortschritt:**
+- H-B-05 (0x4FA Bit30 = W(F443) ≥ 128): Grundrate 0,234 (Vorbedingung ≥ 5 % erfüllt), gleich **97,53 %** (≥ 97 %),
+  P(1|W<102) 0,000 (n 321, ≤ 0,02), P(1|W≥141) 0,968 (n 31, ≥ 0,95), Wmax 225. Versatz ±0,5 s: 94,5–94,7 %,
+  ±2 s: 86–87 %, Maximum bei 0. Vorhersage erfüllt → **Tag 1/3**, kein Kaltstart (zweite Fahrt des Tages).
+  Knapp über der 97-%-Schwelle; die Abweichungen sind nicht nach Lastband aufgeschlüsselt (Hysterese weiter offen).
+
+**Nicht geprüft:** 0x1E04/0x036C/0x0378 und 0x20A 1|10 (vorgemerkt), kamen heute nicht in der Rotation vor.
+Kandidatenliste 76 (50 exakt) über 183 Logs, gegenüber dem 05.12. unverändert.
+Die Logs vom 04./05.12. haben keinen eigenen Abschnitt hier. Ihre Rotation (C1xx/D9xx/DAxx/DBxx/F401–F404) enthielt
+keinen Anker offener Hypothesen.
+
+**Belegt/verworfen:** nichts. DBC und `status/can-open-fields.md` unverändert.
+
+## Tankstopps 06./07.12. und Intervall K (2026-12-07, Angaben des Nutzers)
+
+- **06.12. 14:35 Teilbetankung 6,0 l** (nachgetankt, kein Voll-Anker). Das Tankbuch hat sie als `resync` 9,8 → 16,2 l
+  erkannt (+6,4 l). Der Geber liegt also ~0,4 l über der getankten Menge (am 28.11. waren es ~0,55 l).
+- **07.12. 08:49 Vollbetankung 35,33 l**, im Tankbuch `refuel` vor 11,37 l (live, candump-2026-12-07_085110).
+- **Intervall K (28.11. 22:31 → 07.12. 08:49):** getankt 6,0 + 35,33 = 41,33 l. Der Zähler laut Tankbuch zählt 40,00 l
+  (Summe aller Abnahmen in 27 Logs, ohne den resync-Sprung und ohne die Anker-Korrektur −0,03 l; zwischen den Logs
+  0,03 l). Das Log 223258 vom 28.11. lief noch live mit 4985/l (Deploy 23:50). Auf 4913/l umgerechnet kommen +0,06 l
+  dazu, also ≈ 40,06 l. **Zähler −1,3 l unter getankt, mit der neuen Skala 4913/l.** Das ist nach G, I und J das vierte
+  Intervall in Folge im Minus. Rechnerisch passen würden ≈ 4760 Schritte/l (die Basis ist dünn: grobe
+  Tankbuch-Rechnung, keine Nachrechnung aus dem candump, Annahme „voll = 45,0 l“ an beiden Enden). Die Skala bleibt
+  4913, die Entscheidung trifft der Nutzer.
+
+## PCM-Bits Tageslauf 07.12.2026
+
+Drei neue Logs: 081733 (31 min Motor, **Kaltstart** Kühlmittel 1 °C, Öl 1,2 °C), 085110 (14 min, warm, nach dem
+Tanken), 150117 (44 min, Kühlmittel 26 °C). Gesundheit sauber (Poller 100 %, Lambda/Klopfen 39,9–43,5/s, 0 NRC), keine
+`pcm_campaign_*`-Warnung, keine Hypothesen-Verletzung im Pipeline-Check (35 geprüft). Rotation: 081733 F441–F4A6
+(enthält F443, F462, F465, F4A4, F4A6), 085110 03xx + F49E–F4A6 (F4A4, F4A6), 150117 03xx (036C/0378).
+Prüfskript im Scratch (`hold.py`: Frame davor bzw. davor/danach, Zeitbasis wie `hb05.py`). Am Log 074006 gegengerechnet,
+es reproduziert die Holdout-Werte vom 02.12. exakt (99,79/98,94/99,72 %).
+
+**Holdout-Fortschritt:**
+- **H-B-05** (0x4FA Bit30 = W(F443) ≥ 128), 081733: Grundrate 0,112, gleich **99,77 %**, P(1|W<102) 0,000 (n 687),
+  P(1|W≥141) 1,000 (n 59), Wmax 229. Versatz ±0,5 s 95,2/95,8 %, ±2 s 88,8/89,4 %, Maximum bei 0. → **Tag 2/3, mit
+  Kaltstart.**
+- **H-B-01** (0x165 Byte6–7 = F4A4 Byte2–3): 081733 **97,30 %** (Kaltstart, n 851), 085110 **97,23 %** (n 1406), beide
+  ≥ 95 %. → **Tag 3/3** (28.11., 02.12., 07.12., Kaltstart dabei). Alle Stufe-2-Logs seit 28.11. mit F4A4 erfüllen die
+  Vorhersage. Damit ist Regel 1 formal erfüllt, die Bestätigung wartet auf das Ja des Nutzers. Die Quote liegt heute
+  ~1,5 pp unter den früheren Tagen, die Abweichungen sind nicht einzeln angesehen.
+- **H-P0-02** (F4A6/10 = Kilometerstand): 081733 (Kaltstart) und 085110: Differenz −0,10…+0,90 km, |floor−ODO| ≤ 1 in
+  100 %, monoton. → **Tag 2/3.**
+- **H-B-08** (0x20A Bit39): 081733 P(1|Moment ≥ 6 %) 0,986 (n 1134), P(1|Moment 0 %) 0,069 (n 204), Bit24 == NOT
+  Bit39 in 100 %. Die Vorhersage ist heute erfüllt. Der Eintrag bleibt Kandidat wegen der Verletzung vom 02.12.
+  (verzögerte Schubabschaltung), heute nur informativ.
+- **H-B-07 verletzt** (0x0FD Bit3 = F465 Byte1 Bit6), 081733: nur **95,75 %** (< 98 %, Anker-Grundrate 0,145).
+  Kein Logfehler: die 56 Abweichungen sind mehrsekündige Blöcke mit Bit3 = 1 bei F465-Nibble 2 oder 3 (Bit6 = 0).
+  Der Frame danach heilt sie nicht. Am 02.12. kam Nibble 2/3 fast nie vor, deshalb passte Bit6 dort.
+  Kreuztabelle Nibble × Bit3: Nibble 0 → Bit3 0 in 1152/1153, Nibble 2–6 → Bit3 1 in 255/259 (4× Nibble 5/Bit3 0)
+  = 99,65 %; 074006: 1410/1411 = 99,93 %. Die Bit6-Deutung ist damit widerlegt. Der Eintrag bleibt mit Begründung
+  stehen und wird abgelöst durch **neu H-B-10: 0x0FD Bit3 = (F465 Byte1 >> 4) ≠ 0**, also „Schaltempfehlung aktiv“.
+  Herleitung aus 074006/081733, Holdout erst ab Logs nach dem 07.12.
+
+**Nicht geprüft:** 0x036C/0x0378 aus 150117 (vorgemerkt, noch ohne Hypothese), H-P0-01 (Vorhersage ohne Quote).
+Kandidatenliste 72 (47 exakt) über 186 Logs (06.12.: 76/50 über 183).
+
+**Belegt/verworfen:** nichts endgültig. DBC und `status/can-open-fields.md` bleiben unverändert, bis der Nutzer H-B-01
+bestätigt.
+
+### Wochenbilanz (07.12., eine Woche nach 01.12.)
+
+| Klasse | bestätigt | in Prüfung (Register) |
+|---|---|---|
+| 1 Messwert | 32 Bits: H-B-02 0x166 B0 (8), H-B-03 0x130 B7 (8), H-B-06 0x130 B5–6 (16) | 16 Bits: H-B-01 0x165 B6–7 (3/3, Ja offen) |
+| 2 Zustand/Flag | 1 (H-A2-07) | 7 Bits: H-B-05 0x4FA Bit30 (2/3), H-B-10 0x0FD Bit3 (neu, 0/3), H-B-08 0x20A Bit39/24, H-B-09 0x165 Bits 39..37 (1/3) |
+| 3 Zähler/Prüfsumme | 48 (A2, 22.11.) | – |
+| 4 Konstante/Reserve | H-A2-06 (0x4FA B7) | nicht getrennt gezählt |
+| 5 Rest | – | – |
+
+Fortschritt je ID: 0x130 ist fertig (B5–7 bestätigt), ebenso 0x166 B0. 0x165 B6–7 wartet auf das Ja, B4 hat 1/3.
+0x4FA Bit30 steht bei 2/3. 0x0FD Bit3 ist neu gedeutet. Bei 0x20A gilt die Moment-Deutung nicht, ein eigener Anker für
+die Schubabschaltung fehlt. 0x4DA, 0x4FE, 0x4D4, 0x42B und 0x21F haben weiter keinen Kandidaten. Engpass bleibt die
+Rotation: in den 15 Logs vom 02.–06.12. kamen die Anker-DIDs nur in 074006, 170407 und 145455 vor.
+
+### Nachtrag 07.12.: H-B-01 bestätigt (Nutzer-Ja)
+
+Auf die Rückfrage im Tageslauf hat der Nutzer H-B-01 bestätigt: 0x165 Byte6–7 (55|16 BE) = Ist-Übersetzung ×1000
+(Mode-01-PID 0xA4 Byte C,D), 3/3 Holdout-Tage inkl. Kaltstart (28.11. 99,19/98,72 %, 02.12. 98,94 %, 07.12. 97,30/97,23 %).
+Register: H-B-01 → „bestaetigt“, Klasse 1, 16 Bits. Bestätigt sind damit 48 Bits der Klasse 1. DBC: nur ein Kommentar an
+`MT_Gear_Position`. Das Byte6-Signal bleibt mit seiner VAL-Tabelle bestehen, weil Dash, Datalake (MT_Gear_Status) und
+`can_backend` es lesen. Ein eigenes 16-Bit-Signal würde es überlappen, die Übersetzung steht deshalb als Formel im
+Kommentar. DBC lädt mit cantools. `status/can-open-fields.md` ist nachgeführt (0x165 Byte7 aus Teil B als geklärt
+entfernt). Nicht committet, nicht deployt.
+
+### Nachtrag 07.12.: Stufe 3 (Hotlist) freigegeben (Nutzer-Ja)
+
+Der Nutzer hat auf die Frage zum Kampagnenstand Stufe 3 freigegeben. `pcm_campaign_config.json`: `stage` 2 → 3,
+`hotlist` = F443 (H-B-05), F465 (H-B-10), 1985 (H-B-09), F462 (H-B-08), F4A6 (H-P0-02), F4A4 (H-P0-01, dazu laufende
+Gegenkontrolle H-B-01). Bei ~13 Anfragen/s auf 6 DIDs sind das ~2 Hz je DID statt ~1,6 Hz in einer von 21 Gruppen. Jede
+Fahrt liefert damit alle Anker, Kaltstarts eingeschlossen. Der Code war schon da (Job J3), nur die Konfiguration ändert
+sich. Geprüft: `pcm_campaign.py --self-test` ok, Planer mit echter `state.json` vom Pi → Job J3, Folge
+F443/F465/1985/F462/F4A6/F4A4 im Kreis. Die Rotation pausiert, ihr Stand (Gruppe 2) bleibt in `state.json`. Preis: Für
+0x4DA/0x4FE/0x4D4/0x42B/0x21F kommen in der Zeit keine neuen DID-Daten dazu. Zurück auf Stufe 2, sobald die
+Hotlist-Hypothesen entschieden sind (frühestens nach 3 Fahrtagen inkl. Kaltstart).

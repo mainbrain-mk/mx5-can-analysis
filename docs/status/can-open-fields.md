@@ -116,6 +116,10 @@ Log knapp unter 90 % (Zeitabgleich bei schnellem Drehzahlwechsel), vom Nutzer am
 (0x166 Byte0 = Kupplungspedal 0,4 %/LSB, r ≥ 0,993, nicht bitgleich) nach 3/3 Holdout-Tagen inkl. Kaltstart vom Nutzer
 bestätigt (16 Bits, Klasse 1). DBC: `Clutch_Pedal_Position_related_2` Skala 1,25 → **0,4 %**; `Clutch_Pedal_Position_raw`
 bleibt Rohwert (Dash/Datalake), Bereich 0..200. H-B-09 Holdout-Tag 1/3.
+**Stand 07.12.:** H-B-01 (0x165 Byte6-7 = Ist-Übersetzung ×1000 wie Mode-01 A4, 97,2–99,2 % bitgleich) nach 3/3
+Holdout-Tagen inkl. Kaltstart vom Nutzer bestätigt (16 Bits, Klasse 1). `MT_Gear_Position` ist das High-Byte, Byte7 das
+Low-Byte; DBC nur Kommentar, kein eigenes 16-Bit-Signal (Überlappung). H-B-05 2/3, H-P0-02 2/3; H-B-07 (0x0FD Bit3 =
+F465 Bit6) verletzt, ersetzt durch Kandidat H-B-10 (Bit3 = Schaltempfehlung aktiv, F465-Nibble ≠ 0).
 
 ## B. Offene Werte mit beobachtetem Verhalten
 
@@ -136,7 +140,7 @@ Nur Felder, die in vielen Logs variieren. Zähler (Schrittweite konstant) und Pr
 | 0x4FA Byte2-3 | Bereinigter Byte-Sweep 30.09.: Moment 11 Logs r_med 0,65, Drosselklappe 6, ETC 4, Luftmasse 3 (0,74). `can_field_inspect` zeigt als stärkste Rangkorrelation Strecke/Zeit/Öltemperatur (0,73), Lastanteil also vorhanden, Trendanteil auch | Last-/Warmlaufadaption? | – |
 | 0x200 Byte6 Bit0 und Bit7..4 | Rest von Byte6 neben dem Zähler (Byte6 Bit3..1) und der Prüfsumme (Byte7), beide seit 22.11. geklärt (Teil A3); die frühere Korrelation von „Byte6-7“ mit Last kam aus der Prüfsumme über Byte0-1 | offen | – |
 | 0x21F Byte4-5 | Bereinigter Byte-Sweep 30.09.: MAP 6 Logs r_med 0,70 (in opendbc heißt 0x21F CRZ_EVENTS) | Saugrohr-/Lastgröße? | – |
-| 0x165 Byte7, 0x42B Byte0 | ändern selten, schwach mit Gang/Schub | unbekannt | – |
+| 0x42B Byte0 | ändert selten, schwach mit Gang/Schub (0x165 Byte7 seit 07.12. geklärt: Low-Byte der Ist-Übersetzung, H-B-01) | unbekannt | – |
 | 0x45A Bit 15 | Zustandsbit, an Motorbetrieb gekoppelt (0x202 Bit 63 gehört seit 22.11. zur Prüfsumme `PCM_202_Checksum`) | unbekannt | – |
 | 0x09D Bits 17/20/22 | **geklärt (26.09.)**: Lenkrad-Tempomattasten `CRU_CON_SW1`, Byte2 ist die invertierte Kopie von Byte0 (Teil A) | - | C8 erledigt |
 | 0x0FD Bit 4 | 41 Episoden in 22 Logs, ~2 s, oft Leerlauf-nah | unbekannt | – |

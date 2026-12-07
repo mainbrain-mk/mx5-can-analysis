@@ -215,6 +215,7 @@ dieses Konzept, `results/pcm_campaign/hypotheses.json` (Register mit Datum, Vorh
 | Pilot-Deploy | 22.11. abends nach Freigabe des Nutzers: `0cce4fe` auf dem Pi, Stufe 0 aktiv; vorher Integrationstest auf dem Pi (vcan9) bestanden |
 | Pilotfahrt | 22.11. 19:55, fertig nach 72 s; Gesundheit sauber; PCM antwortet unbekannten DIDs mit NRC 0x31, ~13,5/s, Stufe 1 also ~80 min Motorlauf; Kandidaten 0xA4 (Ist-Gang) und 0xA6 (km) |
 | Stufe 1 | 22.11. spät nach Freigabe des Nutzers deployt (`a58710b`), beginnt bei DID 0x0300; **fertig 24.11. 08:45** (203 DIDs positiv, 8 stumm, 0xFDF0 NRC 0x22), Kampagne seitdem in Pause |
+| Stufe 3 (Hotlist) | 07.12. nach Freigabe des Nutzers: `hotlist` F443, F465, 1985, F462, F4A6, F4A4 (Anker von H-B-05/-08/-09/-10, H-P0-01/-02), ~2 Hz je DID; Rotation pausiert (Stand in state.json bleibt, Gruppe 2). Zurück auf Stufe 2, sobald die Hotlist-Hypothesen entschieden sind |
 
 ## Bewusst weggelassen
 
