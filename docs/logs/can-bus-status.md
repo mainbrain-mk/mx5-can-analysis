@@ -7713,3 +7713,11 @@ Liste offener Punkte in `scripts/pi-config/SETUP.md` (Abschnitt ras5). Ohne Stic
 `canlogs-sd` → `canlogs`, overlayroot noch aus. vcan0-Replay (candump-2026-12-07_150117): Backend 1480–1550
 Frames/s, Dash 2 auf Drive-Screen mit plausiblen Werten, Backend 18 % + Dash 29 % eines Kerns, 518 MB frei,
 60 °C, `throttled=0x0`, keine failed units. `can-logger` startet ohne can0 erwartungsgemäß nicht.
+
+## ras5: Handy-GPS per Bluetooth angebunden (2026-12-10, abends)
+
+Auf Wunsch des Nutzers doch mit GPS. ras5 5 min lang sichtbar/koppelbar (`bt-agent -c NoInputNoOutput`), OnePlus
+gekoppelt und vertraut, Fenster danach zu. `gps-logger` wie bei car (`gps_phone.env`, Symlinks, Unit). Erster
+Versuch „kein SPP-Dienst am Handy“, nach ~50 s „verbunden auf Kanal 27“; Fix mit 8 Satelliten, HDOP 3,4, im Haus.
+Gleichzeitig verlor car die Verbindung (`Connection reset`, danach `Connection refused`): das SPP der App bedient nur
+einen Client. Solange beide Pis in Reichweite laufen, bekommt das GPS, wer zuerst verbindet.

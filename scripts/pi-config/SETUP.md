@@ -308,8 +308,8 @@ Rohdaten: `canlogs/gps-*.nmea`, Zustand fürs Dash: `/tmp/mx5_gps_status.json`, 
 ## ras5: Nachfolger von car im Auto (seit 2026-12-10)
 
 Pi 4B Rev 1.5 mit **0,9 GB RAM** (car: 1,8 GB), Hostname `ras5`, `pi@ras5.local`, Raspberry Pi OS Bookworm
-arm64 Desktop vom 10.12.2026. Läuft nur Dash + CAN-Logging (inkl. TPMS/PCM aus `session_logger.py`),
-**ohne** Plugins, BBQ und Handy-GPS. Aufgesetzt nach diesem Dokument mit car als Vorlage:
+arm64 Desktop vom 10.12.2026. Läuft nur Dash + CAN-Logging (inkl. TPMS/PCM aus `session_logger.py`) und seit 10.12. abends Handy-GPS,
+**ohne** Plugins und BBQ. Aufgesetzt nach diesem Dokument mit car als Vorlage:
 - `firstrun.sh` auf der Boot-Partition (Hostname, SSH nur per Schlüssel `id_ed25519`, Nutzer `pi`;
   Konsolen-Passwort nur lokal in `~/.ssh/ras5_pi_passwort` des Laptops).
 - Pakete `can-utils i2c-tools git python3-venv python3-dev zenity`; venv = `pip freeze` von car (10.12.).
@@ -317,6 +317,12 @@ arm64 Desktop vom 10.12.2026. Läuft nur Dash + CAN-Logging (inkl. TPMS/PCM aus 
 - Units, udev, `/usr/local/bin`-Skripte, labwc-Autostart, Kivy-Config und Bootzeit-Abschaltungen wie oben.
 - Deploy-Remote `ras5` (`pi@ras5.local:/home/pi/canlogs/repo`), der pre-push-Hook gilt auch dafür.
 - Getestet 10.12. per vcan0-Replay: Backend ~1500 Frames/s, Dash 2 zeigt Werte, Backend+Dash ~47 % eines Kerns, 60 °C.
+
+Handy-GPS (10.12.): OnePlus gekoppelt über ein 5-min-Fenster (`bt-agent -c NoInputNoOutput` aus `bluez-tools` als
+`systemd-run`-Einheit, `discoverable`/`pairable` danach wieder aus), `trust`, dann `gps-logger` wie im Abschnitt
+Handy-GPS. Ohne overlayroot entfällt das Kopieren nach `/var/lib/bluetooth` der Basisschicht – **beim Einschalten von
+overlayroot ist die Kopplung schon in der Basis**. car und ras5 loggen dasselbe Handy: das SPP hat nur einen Client,
+wer zuerst verbindet, gewinnt (10.12.: ras5, car bekam `Connection refused`).
 
 **Übergang ohne Log-Stick:** `/home/pi/canlogs` ist ein Bind-Mount von `/home/pi/canlogs-sd` (fstab-Zeile mit
 Kommentar `ras5`), damit Bootcheck und Autostart unverändert laufen. **overlayroot ist noch AUS.**
