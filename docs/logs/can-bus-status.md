@@ -7737,3 +7737,18 @@ an 12 V (CPU 45–48 °C unter Dash-Last, vorher ohne Lüfter 67,6 °C). Verdrah
 Idee für später: Dash dimmt nachts bzw. schaltet das Display bei Zündung aus.
 Nachtrag: Kabel wieder ausgebaut, das Gehäuse schloss damit nicht. Pins am Pi wieder Eingänge, PWM-Overlay entladen.
 Belegung bleibt in SETUP.md (Tabelle im ras5-Abschnitt) für einen späteren Einbau.
+
+## ras5: Schreibschutz mit eigener Datenpartition auf der SD (2026-12-10, spätabends)
+
+Nutzerwunsch: System read-only gegen Stromausfall, Logs auf eigener Partition der SD statt Stick. Am Laptop
+`scripts/pi-config/ras5-split-sd.sh` (Nutzer mit sudo): `f3probe` meldete die Karte als echt – der Fälschungsverdacht
+wegen ~2 MB/s Schreibrate ist damit vom Tisch, die Karte ist nur langsam. rootfs auf 32 GiB, p3 = 86,7 GiB ext4
+`canlogs`. Am Pi Daten umgezogen (293 MB, `diff -rq` gleich), fstab auf p3, overlayroot an. Nach Neustart:
+Basis `ro`, Overlay im RAM (512 MB frei), canlogs `rw` auf p3, Dash und Backend laufen. GPS danach „kein SPP-Dienst“
+– auch car bekam keine Verbindung, Handy-App war offenbar aus. Details in SETUP.md (ras5).
+
+## ras5: WLAN eingerichtet (2026-12-10, spätabends)
+
+WLAN war per rfkill soft-blockiert (Pi OS ohne WLAN-Land), Scan meldete „unavailable“. Live entsperrt und den Zustand
+in der overlayroot-Basis festgeschrieben; Profil `wireless` vom Nutzer per SSH mit `nmcli --ask` angelegt (Passwort am
+Laptop getippt), Profildatei in die Basis kopiert. Nach Neustart: `wireless` aktiv auf wlan0 (192.168.0.85), Basis `ro`.

@@ -341,14 +341,24 @@ gehört der Schalter vermutlich auf „Default“, bei „User“ hängen PWM un
 | PWM | Hintergrundbeleuchtung, invertiert (0 % = hell, 100 % = dunkel), 25 kHz getestet | 12 (GPIO18, PWM0) |
 | EN | Display an/aus | 16 (GPIO23) |
 
-**Übergang ohne Log-Stick:** `/home/pi/canlogs` ist ein Bind-Mount von `/home/pi/canlogs-sd` (fstab-Zeile mit
-Kommentar `ras5`), damit Bootcheck und Autostart unverändert laufen. **overlayroot ist noch AUS.**
+**Schreibschutz + Datenpartition (seit 10.12.2026 abends):** statt eines Sticks eine eigene Partition auf der SD.
+`ras5-split-sd.sh` (dieser Ordner, am Laptop mit sudo, Karte im Leser) prüfte die Karte mit `f3probe`
+(nicht-destruktiv: echt), verkleinerte `rootfs` (p2) auf 32 GiB und legte p3 = Rest (86,7 GiB, ext4, Label `canlogs`,
+`-i 65536`, ohne Lazy-Init) an. Danach am Pi `canlogs-sd` per `rsync -aHAX` nach p3 (mit `diff -rq` gegengeprüft), in
+der fstab die Bind-Zeile durch `UUID=0f33eb2e-…  /home/pi/canlogs  ext4  defaults,noatime,nofail  0  2` ersetzt
+(vorher: `/etc/fstab.vor-p3-2026-12-10`), dann `overlayroot` (Paket) und `overlayroot=tmpfs:recurse=0` vorn in
+`cmdline.txt`. Geprüft nach Neustart: `/` = overlay, `/media/root-ro` = p2 `ro`, `/home/pi/canlogs` = p3 `rw`,
+Dash/Backend/GPS-Logger laufen, keine failed units. **Ab jetzt Systemänderungen nur per `overlayroot-chroot`**
+(siehe oben). `/home/pi/canlogs-sd` liegt noch als Altkopie in der Basis (293 MB), kann weg.
+WLAN (10.12.): war per rfkill gesperrt (frisches Pi OS ohne Ländereinstellung, NM `WirelessEnabled=false`).
+Live `nmcli radio wifi on`, in der Basis `/var/lib/systemd/rfkill/platform-fe300000.mmcnr:wlan` = 0 und
+`WirelessEnabled=true` (per `overlayroot-chroot`). Profil `wireless` (SSID `wireless`, `psk-flags 0`): Nutzer tippte das
+Passwort ohne Tastatur am Pi über `ssh -t pi@ras5.local 'sudo nmcli --ask dev wifi connect wireless name wireless ifname wlan0'`,
+danach die Datei `/etc/NetworkManager/system-connections/wireless.nmconnection` per `sudo cat … | sudo overlayroot-chroot sh -c
+"cat > …; chmod 600 …"` in die Basis (mit `cmp` geprüft, Inhalt nie ausgegeben). Nach Neustart verbindet `wireless` von selbst.
+Gotcha: `pkill -f <muster>` per `ssh '…'` trifft die eigene Sitzung, wenn das Muster in deren Befehlszeile steht –
+`[r]espawn.sh`-Schreibweise oder Skriptdatei nehmen.
 
 **Offen, bevor ras5 car im Auto ersetzt:**
-1. Stick: wie "Stick tauschen" oben formatieren, `rsync -aHAX /home/pi/canlogs-sd/ /mnt/…/`, Bind-Zeile in der
-   fstab durch die Stick-UUID ersetzen.
-2. Fahrtzustand von car übernehmen: `fuel_ledger.jsonl`, `fuel_state.json`, `pcm_campaign/`, ggf. `dash_version`.
-3. WLAN-Profil `wireless` anlegen (Name wird vom WLAN-Watchdog erwartet), selbst per `nmcli` eintippen.
-4. Zuletzt `overlayroot` installieren und `overlayroot=tmpfs:recurse=0` in `cmdline.txt`; ab dann Änderungen nur
-   per `overlayroot-chroot`. 
-5. Pipeline/Deploy-Ziele (`car`/192.168.0.247 in Skripten) auf ras5 umstellen oder ras5 die IP von car geben.
+1. Fahrtzustand von car übernehmen: `fuel_ledger.jsonl`, `fuel_state.json`, `pcm_campaign/`, ggf. `dash_version`.
+2. Pipeline/Deploy-Ziele (`car`/192.168.0.247 in Skripten) auf ras5 umstellen oder ras5 die IP von car geben.
