@@ -7721,3 +7721,19 @@ gekoppelt und vertraut, Fenster danach zu. `gps-logger` wie bei car (`gps_phone.
 Versuch „kein SPP-Dienst am Handy“, nach ~50 s „verbunden auf Kanal 27“; Fix mit 8 Satelliten, HDOP 3,4, im Haus.
 Gleichzeitig verlor car die Verbindung (`Connection reset`, danach `Connection refused`): das SPP der App bedient nur
 einen Client. Solange beide Pis in Reichweite laufen, bekommt das GPS, wer zuerst verbindet.
+
+## ras5: DS3231-RTC in Betrieb (2026-12-10, abends)
+
+ras5 hat ein eigenes RTC-Modul (I2C 0x68, Treiber `rtc-ds1307` gebunden, Overlay war schon in `config.txt`). Erster
+Boot: „SET TIME!“, `hctosys: unable to read`. Nach NTP-Sync `hwclock -w --utc`, OSF-Bit gelöscht (0x0f = 0x08).
+Neustart: Kernel stellt die Uhr bei 1,7 s aus der RTC. Kalter Haltetest (Boot ohne Netz nach Stromlos-Phase) offen.
+
+## ras5: Gehäuse-Leiste steuert das Display (2026-12-10, abends)
+
+Gehäuse GeeekPi EP-0194, keine Herstellerdoku auffindbar (52Pi-Wiki ohne Seite). Vermutung aus der Beschriftung war
+„GND/PWM/EN = Lüftersteuerung“; Test am Gerät widerlegt das: EN schaltet das Display, PWM dimmt die
+Hintergrundbeleuchtung invertiert (0 % hell, 25/50 % dunkler, 100 % dunkel, vom Nutzer beobachtet). Lüfter laufen fest
+an 12 V (CPU 45–48 °C unter Dash-Last, vorher ohne Lüfter 67,6 °C). Verdrahtung und Testbefehle in SETUP.md.
+Idee für später: Dash dimmt nachts bzw. schaltet das Display bei Zündung aus.
+Nachtrag: Kabel wieder ausgebaut, das Gehäuse schloss damit nicht. Pins am Pi wieder Eingänge, PWM-Overlay entladen.
+Belegung bleibt in SETUP.md (Tabelle im ras5-Abschnitt) für einen späteren Einbau.

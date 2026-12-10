@@ -324,6 +324,23 @@ Handy-GPS. Ohne overlayroot entfällt das Kopieren nach `/var/lib/bluetooth` der
 overlayroot ist die Kopplung schon in der Basis**. car und ras5 loggen dasselbe Handy: das SPP hat nur einen Client,
 wer zuerst verbindet, gewinnt (10.12.: ras5, car bekam `Connection refused`).
 
+DS3231-RTC (10.12.): eigenes Modul auf ras5, erster Boot meldete „SET TIME!“; nach NTP `hwclock -w --utc`,
+Statusregister 0x0f = 0x08 (OSF aus), nächster Boot: Kernel „setting system clock to …“. fake-hwclock ist aus.
+
+Gehäuse (10.12.): GeeekPi EP-0194 (7", 1024x600, Touch per USB, Bild per HDMI), keine Doku gefunden. Auf der
+GPIO-Leiste steckt nur die RTC (Pins 1–9). Die Leiste „GND/PWM/EN“ der Gehäuseplatine (Schalter auf „User“) steuert
+das **Display**, nicht die Lüfter (FAN-1/2 laufen fest an 12 V): verdrahtet PWM → Pin 12 (GPIO18), GND → Pin 14,
+EN → Pin 16 (GPIO23). PWM = Hintergrundbeleuchtung **invertiert** (0 % hell, 100 % dunkel), getestet mit
+Hardware-PWM 25 kHz (`dtoverlay pwm pin=18 func=2`, `/sys/class/pwm/pwmchip0/pwm0`); EN schaltet das Display,
+mit EN=high war es an. **Kabel am 10.12. wieder entfernt** (Gehäuse ging damit nicht zu). Ohne Kabel
+gehört der Schalter vermutlich auf „Default“, bei „User“ hängen PWM und EN offen. Belegung der Gehäuse-Leiste für später:
+
+| Gehäuse-Leiste | Funktion | Pi-Pin (Test 10.12.) |
+|---|---|---|
+| GND | Masse | 14 |
+| PWM | Hintergrundbeleuchtung, invertiert (0 % = hell, 100 % = dunkel), 25 kHz getestet | 12 (GPIO18, PWM0) |
+| EN | Display an/aus | 16 (GPIO23) |
+
 **Übergang ohne Log-Stick:** `/home/pi/canlogs` ist ein Bind-Mount von `/home/pi/canlogs-sd` (fstab-Zeile mit
 Kommentar `ras5`), damit Bootcheck und Autostart unverändert laufen. **overlayroot ist noch AUS.**
 
@@ -333,5 +350,5 @@ Kommentar `ras5`), damit Bootcheck und Autostart unverändert laufen. **overlayr
 2. Fahrtzustand von car übernehmen: `fuel_ledger.jsonl`, `fuel_state.json`, `pcm_campaign/`, ggf. `dash_version`.
 3. WLAN-Profil `wireless` anlegen (Name wird vom WLAN-Watchdog erwartet), selbst per `nmcli` eintippen.
 4. Zuletzt `overlayroot` installieren und `overlayroot=tmpfs:recurse=0` in `cmdline.txt`; ab dann Änderungen nur
-   per `overlayroot-chroot`. RTC-Modul umstecken, OSF-Flag prüfen (Abschnitt RTC).
+   per `overlayroot-chroot`. 
 5. Pipeline/Deploy-Ziele (`car`/192.168.0.247 in Skripten) auf ras5 umstellen oder ras5 die IP von car geben.
