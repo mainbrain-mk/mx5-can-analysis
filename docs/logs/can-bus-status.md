@@ -7702,3 +7702,14 @@ sich. Geprüft: `pcm_campaign.py --self-test` ok, Planer mit echter `state.json`
 F443/F465/1985/F462/F4A6/F4A4 im Kreis. Die Rotation pausiert, ihr Stand (Gruppe 2) bleibt in `state.json`. Preis: Für
 0x4DA/0x4FE/0x4D4/0x42B/0x21F kommen in der Zeit keine neuen DID-Daten dazu. Zurück auf Stufe 2, sobald die
 Hotlist-Hypothesen entschieden sind (frühestens nach 3 Fahrtagen inkl. Kaltstart).
+
+## ras5 als Nachfolger von car aufgesetzt (2026-12-10)
+
+Neuer Pi 4B (Rev 1.5, 0,9 GB RAM) kommt fest ins Auto und übernimmt Dash + CAN-Logging (Nutzer: ohne Plugins,
+BBQ, GPS). SD-Karte (128 GB, exFAT neu) mit Bookworm arm64 Desktop 2026-12-10 bespielt. Auffällig: die Karte
+schrieb im Schnitt nur ~2 MB/s in Schüben (Leser an USB 3, 5 Gbit/s) → Verdacht auf gefälschte Kapazität,
+`f3probe` steht aus. Einrichtung mit car als Vorlage (Pakete, Units, Bootzeit, venv-Freeze), Details und die
+Liste offener Punkte in `scripts/pi-config/SETUP.md` (Abschnitt ras5). Ohne Stick vorerst Bind-Mount
+`canlogs-sd` → `canlogs`, overlayroot noch aus. vcan0-Replay (candump-2026-12-07_150117): Backend 1480–1550
+Frames/s, Dash 2 auf Drive-Screen mit plausiblen Werten, Backend 18 % + Dash 29 % eines Kerns, 518 MB frei,
+60 °C, `throttled=0x0`, keine failed units. `can-logger` startet ohne can0 erwartungsgemäß nicht.

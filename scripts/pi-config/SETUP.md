@@ -304,3 +304,28 @@ sudo systemctl daemon-reload && sudo systemctl start gps-logger.service
 findmnt -no OPTIONS /media/root-ro
 ```
 Rohdaten: `canlogs/gps-*.nmea`, Zustand fürs Dash: `/tmp/mx5_gps_status.json`, Meldungen: `journalctl -u gps-logger`.
+
+## ras5: Nachfolger von car im Auto (seit 2026-12-10)
+
+Pi 4B Rev 1.5 mit **0,9 GB RAM** (car: 1,8 GB), Hostname `ras5`, `pi@ras5.local`, Raspberry Pi OS Bookworm
+arm64 Desktop vom 10.12.2026. Läuft nur Dash + CAN-Logging (inkl. TPMS/PCM aus `session_logger.py`),
+**ohne** Plugins, BBQ und Handy-GPS. Aufgesetzt nach diesem Dokument mit car als Vorlage:
+- `firstrun.sh` auf der Boot-Partition (Hostname, SSH nur per Schlüssel `id_ed25519`, Nutzer `pi`;
+  Konsolen-Passwort nur lokal in `~/.ssh/ras5_pi_passwort` des Laptops).
+- Pakete `can-utils i2c-tools git python3-venv python3-dev zenity`; venv = `pip freeze` von car (10.12.).
+- `config.txt`/`cmdline.txt` wie car (I2C, DS3231, `camera_auto_detect=0`, Regdom DE), Originale als `*.orig-2026-12-10`.
+- Units, udev, `/usr/local/bin`-Skripte, labwc-Autostart, Kivy-Config und Bootzeit-Abschaltungen wie oben.
+- Deploy-Remote `ras5` (`pi@ras5.local:/home/pi/canlogs/repo`), der pre-push-Hook gilt auch dafür.
+- Getestet 10.12. per vcan0-Replay: Backend ~1500 Frames/s, Dash 2 zeigt Werte, Backend+Dash ~47 % eines Kerns, 60 °C.
+
+**Übergang ohne Log-Stick:** `/home/pi/canlogs` ist ein Bind-Mount von `/home/pi/canlogs-sd` (fstab-Zeile mit
+Kommentar `ras5`), damit Bootcheck und Autostart unverändert laufen. **overlayroot ist noch AUS.**
+
+**Offen, bevor ras5 car im Auto ersetzt:**
+1. Stick: wie "Stick tauschen" oben formatieren, `rsync -aHAX /home/pi/canlogs-sd/ /mnt/…/`, Bind-Zeile in der
+   fstab durch die Stick-UUID ersetzen.
+2. Fahrtzustand von car übernehmen: `fuel_ledger.jsonl`, `fuel_state.json`, `pcm_campaign/`, ggf. `dash_version`.
+3. WLAN-Profil `wireless` anlegen (Name wird vom WLAN-Watchdog erwartet), selbst per `nmcli` eintippen.
+4. Zuletzt `overlayroot` installieren und `overlayroot=tmpfs:recurse=0` in `cmdline.txt`; ab dann Änderungen nur
+   per `overlayroot-chroot`. RTC-Modul umstecken, OSF-Flag prüfen (Abschnitt RTC).
+5. Pipeline/Deploy-Ziele (`car`/192.168.0.247 in Skripten) auf ras5 umstellen oder ras5 die IP von car geben.
