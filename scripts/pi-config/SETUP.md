@@ -83,6 +83,13 @@ sudo systemctl enable can-logger.service
 sudo udevadm control --reload-rules
 ```
 
+**Schreibverzögerung kurz halten (seit 2026-12-11, ras5):** `90-canlogs-writeback.conf` →
+`/etc/sysctl.d/` (per `overlayroot-chroot`), live mit `sudo sysctl -p <datei>`. Setzt
+`vm.dirty_expire_centisecs`/`vm.dirty_writeback_centisecs` von 3000/500 auf 100/100: geänderte Daten
+landen nach ~1–2 s statt bis zu 30 s auf der Karte. Der Pi hängt ungepuffert an der 12-V-Dose, beim
+harten Abschalten fehlten sonst die letzten ~30 s des Logs (11.12.: `candump-2026-12-11_190946` endete
+mitten in einer Zeile, der Test danach war weg). Prüfen: `cat /proc/sys/vm/dirty_expire_centisecs` = 100.
+
 ## Logs packen (`canlogs-pack.timer`, seit 2026-10-10)
 
 `canlogs-pack.service` + `.timer` (dieser Ordner -> `/etc/systemd/system/`) rufen

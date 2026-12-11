@@ -8014,3 +8014,26 @@ der IP). Vorbereitung auf ras5, damit der Abgleich nichts Falsches holt oder üb
 Trockenlauf (Dateiliste wie `sync_can_logs_from_pi`, ohne Kopieren): ras5 erreichbar, als neu gelten genau die 3 Logs vom 11.12.
 19:08–19:12 mit ihren clockstate/clockjump/ifstats-Dateien, keine GPS-Datei. Die Uhrsprünge (±1,5 s) liegen unter der
 Korrekturschwelle von 5 s. Pipeline-Änderung nicht committet.
+
+### Klima-/Sitzheizungstest 11.12. abends nicht aufgezeichnet, Schreibverzögerung auf ras5 gesenkt (2026-12-11, Nutzer-Ja)
+
+Der Nutzer hat in der ras5-Sitzung 19:09–19:13 im Leerlauf die Sitzheizung durchgeschaltet und A/C mehrmals aus/ein
+geschaltet, markiert mit „Gang kurz rein/raus, 10–15 s Pause, Gang rein/raus“. Im Log `candump-2026-12-11_190946`
+(19:09:46–19:12:29,8) steht nur der **erste** Marker (Kupplung 19:12:21,9–:24,6, `MT_Gear_Select` = 1 von 19:12:22,7 bis :24,1).
+Das Log endet 5 s danach mitten in einer Zeile, Motor läuft (`KeyState` 2, ~780/min). Zweiter Marker und Test fehlen.
+
+Ursache: Der Pi hängt ungepuffert an der 12-V-Dose, Linux schrieb geänderte Daten erst nach bis zu 30 s auf die SD
+(`vm.dirty_expire_centisecs` 3000, Writeback alle 5 s). Beim Abschalten gegen 19:13 war der Rest nur im RAM.
+Abhilfe: `scripts/pi-config/90-canlogs-writeback.conf` (100/100 cs, also ~1–2 s) per `overlayroot-chroot` nach
+`/etc/sysctl.d/`, live gesetzt und geprüft (Datei in der Basis bytegleich, `systemd-analyze cat-config sysctl.d` zeigt sie).
+Die USV (qUPS-P-SC) bleibt die eigentliche Lösung.
+
+Nebenbefunde aus dem Log (alle unbestätigt, nichts in der DBC):
+- 0x436 (`HS_IC_EATC`) kippt 6-mal zwischen `00 01 80` und `04 00 00` (Byte0 Bit 2 + Byte1 Bit 0 + Byte2 Bit 7, gegenläufig),
+  je 4–10 s, dabei steigt `DCDC_Field45_raw_maybe` (0x08A 45|8) um 10–20. Dasselbe Kippen läuft in normalen Fahrten periodisch
+  alle 20–40 s (z. B. `140559`), also kein Tastendruck; mit 0x09B Bit 2 (Lüfter-Kandidat) nicht deckungsgleich.
+- 0x436 Byte0 trägt weitere Bits: 0x10 im Sommer fast immer gesetzt (A/C an?), 0x01/0x02 erst ab Mitte Oktober, an zu
+  Fahrtbeginn, später aus (Sitzheizung oder Defrost?). Am 11.12. abends waren alle drei die ganze Zeit 0.
+- Laststufen im Wandlerfeld 0x08A 45|8 bei 19:12:03, :11, :13 (152 → 120, → 150, → 119), Kandidat Sitzheizungsstufen.
+
+Die Tastenzuordnung braucht eine Wiederholung des Tests mit gesteckter CANable (fehlt an ras5 seit dem Neustart 20:53).
