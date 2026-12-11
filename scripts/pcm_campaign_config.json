@@ -1,5 +1,5 @@
 {
-  "stage": 3,
+  "stage": 2,
   "_kommentar": "PCM-Kampagne (docs/plans/pcm-bits-plan.md). stage: -1 aus, 0 Pilot (Mode-01-Inventar + DID-Block 0x13), 1 voller DID-Sweep, 2 Anker-Rotation, 3 nur Hotlist. Jede Stufe nur nach Pruefung der vorigen in der Tagespipeline und nach Freigabe durch den Nutzer.",
   "max_share": 0.1,
   "max_rate_hz": 15.0,
@@ -53,5 +53,5 @@
     "F4A6",
     "F4A4"
   ],
-  "_hotlist": "07.12. (Nutzer-Ja zu Stufe 3): Anker der offenen Hypothesen. F443 H-B-05, F465 H-B-10, 1985 H-B-09, F462 H-B-08, F4A6 H-P0-02, F4A4 H-P0-01 (+ Gegenkontrolle H-B-01). ~13/s auf 6 DIDs = ~2 Hz je DID. Rotation (Stufe 2) pausiert; ihr Stand in state.json bleibt erhalten."
+  "_hotlist": "07.12. (Nutzer-Ja zu Stufe 3): Anker der offenen Hypothesen. F443 H-B-05, F465 H-B-10, 1985 H-B-09, F462 H-B-08, F4A6 H-P0-02, F4A4 H-P0-01 (+ Gegenkontrolle H-B-01). ~13/s auf 6 DIDs = ~2 Hz je DID. Rotation (Stufe 2) pausiert; ihr Stand in state.json bleibt erhalten. | 11.12. (Nutzer-Ja): zurueck auf Stufe 2, Rotation laeuft ab Gruppe 2 auf ras5 weiter; H-B-05/-11/-12 und H-P0-02 bestaetigt, Hotlist in Stufe 2 unbenutzt."
 }
