@@ -383,6 +383,7 @@ FUEL_COUNTS_PER_G = 4913.0 / 745.0     # seit 28.11. 4913/l (Nutzerentscheid, In
 FUEL_RATE_WINDOW_S = 2.0           # Zaehler zaehlt nur ~1 Schritt/s im Leerlauf -> ueber ein Fenster mitteln
 # Init-/Ungueltig-Werte, die sonst als echte Messwerte im Datalake landen (2026-09-26 gesehen:
 # Batterietemperatur 255-40=215, Aussentemperatur Rohwert 0 (Init, seit 0,25/LSB = 0,0), Spannungen 0 in den ersten Frames).
+# AmbientTemp seit 09.12. signed (DBC): Rohwert 0 = Init, verwirft damit auch echte 0,00 °C (Nachbarwerte ±0,25 bleiben).
 CAN_SENTINELS = {"BattSensor_Temp_maybe": 215.0, "AmbientTemp": 0.0, "DCDC_Voltage": 0.0,
                  "iELOOP_CapVoltage_maybe": 0.0, "AvgFuelConsumption": 655.34,
                  "BatterySOC": 127.0}  # 254*0,5 = ungueltig

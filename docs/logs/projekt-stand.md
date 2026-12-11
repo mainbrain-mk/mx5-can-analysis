@@ -7935,3 +7935,91 @@ Kachelschema zaehlen immer (vorsichtig). Die Zellen je Log sind selbst gecacht (
 Vollneuberechnung beider Skripte am 03.12. abends von Hand angestossen, damit der naechste Tageslauf nur Treffer hat.
 Offen: die beiden neuen Zips sind noch nicht zu `.npz` verarbeitet (`python scripts/elevation_model.py`), das
 betrifft dann nur noch die Logs in ihrer Naehe.
+
+## Automatischer Lauf: 4 neue CAN-Logs uebernommen (2026-12-04)
+
+- `candump-2026-12-04_112810`, Masse=1246.6kg (Tank ~16.9 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-04_132929`, Masse=1243.6kg (Tank ~14.5 l (Tankbuch, Mittel Start/Ende), Beifahrer 98% der Fahrt (0x340))
+- `candump-2026-12-04_155113`, Masse=1207.7kg (Tank ~11.9 l (Tankbuch, Mittel Start/Ende), Beifahrer 53% der Fahrt (0x340))
+- `candump-2026-12-04_163725`, Masse=1166.7kg (Tank ~10.3 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+
+## Automatischer Lauf: 2 neue CAN-Logs uebernommen (2026-12-05)
+
+- `candump-2026-12-05_114353`, Masse=1241.6kg (Tank ~10.2 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-05_121243`, Masse=1241.5kg (Tank ~10.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+
+## Automatischer Lauf: 3 neue CAN-Logs uebernommen (2026-12-06)
+
+- `candump-2026-12-06_142622`, Masse=1166.0kg (Tank ~9.4 l (kein Tankbuch-Eintrag, CAN Fuel_Tank Median 5.8 roh), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-06_143537`, Masse=1170.6kg (Tank ~15.5 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-06_145455`, Masse=1244.5kg (Tank ~14.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+- pcm_sender_deviation: candump-2026-12-06_142622: H-A1-04 Taktabweichung +221.9 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-06_142622: H-A1-08 Taktabweichung -129.4 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-06_142622: H-A1-10 Taktabweichung +227.7 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-06_142622: H-A1-11 Taktabweichung +225.0 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-06_142622: H-A1-12 Taktabweichung +220.1 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-06_142622: H-A1-13 Taktabweichung +219.4 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-06_142622: H-A1-14 Taktabweichung +217.1 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-06_142622: H-A1-15 Taktabweichung +221.3 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-06_142622: H-A1-16 Taktabweichung +224.1 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-06_142622: H-A1-17 Taktabweichung +215.3 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-06_142622: H-A1-18 Taktabweichung +214.9 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-06_142622: H-A1-19 Taktabweichung +220.9 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-06_142622: H-A1-21 Taktabweichung +214.9 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-06_142622: H-A1-22 Taktabweichung +215.9 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+
+## Automatischer Lauf: 3 neue CAN-Logs uebernommen (2026-12-07)
+
+- `candump-2026-12-07_081733`, Masse=1168.2kg (Tank ~12.4 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-07_085110`, Masse=1192.4kg (Tank ~44.8 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-07_150117`, Masse=1191.4kg (Tank ~43.4 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+
+## Automatischer Lauf: 4 neue CAN-Logs uebernommen (2026-12-08)
+
+- `candump-2026-12-08_082627`, Masse=1189.6kg (Tank ~41.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-08_142822`, Masse=1207.9kg (Tank ~38.2 l (Tankbuch, Mittel Start/Ende), Beifahrer 27% der Fahrt (0x340))
+- `candump-2026-12-08_161218`, Masse=1261.2kg (Tank ~36.5 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-08_162647`, Masse=1261.1kg (Tank ~36.4 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+- shift_record: Neue Bestzeit 1 -> 2 (upshift): 0.94s (vorher 0.96s), candump-2026-12-08_142822 @ t=3182.3s.
+- shift_record: Neue Bestzeit 2 -> 3 (upshift): 0.88s (vorher 0.88s), candump-2026-12-08_082627 @ t=1815.9s.
+
+## Automatischer Lauf: 2 neue CAN-Logs uebernommen (2026-12-09)
+
+- `candump-2026-12-09_145503`, Masse=1185.5kg (Tank ~35.6 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-09_151659`, Masse=1259.5kg (Tank ~34.2 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+
+## Automatischer Lauf: 3 neue CAN-Logs uebernommen (2026-12-10)
+
+- `candump-2026-12-10_081852`, Masse=1183.2kg (Tank ~32.4 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-10_162849`, Masse=1181.4kg (Tank ~30.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-10_172454`, Masse=1180.5kg (Tank ~28.8 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+
+## Automatischer Lauf: 2 neue CAN-Logs uebernommen (2026-12-11)
+
+- `candump-2026-12-11_140559`, Masse=1255.4kg (Tank ~28.8 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-11_142610`, Masse=1254.8kg (Tank ~27.9 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+- drivetrain_ratio: Median-Verhaeltnis gemessen/Modell der neuen Logs (Gaenge 2-5) 0.94 weicht um mehr als 0.05 vom Referenzwert 1.0 ab (n=4).

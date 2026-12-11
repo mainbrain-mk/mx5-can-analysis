@@ -76,6 +76,8 @@ in keinem Log je gesetzt, tot), `MT_Gear_Actual` zeigt beim Rückwärtsfahren 0 
 | `PassengerSeatEmpty_maybe` / `PassengerSeatPending_maybe` | 0x340 Bit 28 / Bit 30 (Byte3-High-Nibble: 0xB leer, 0x6 besetzt + Klassifizierung, 0x2 bestätigt) | Flags | Beifahrer setzt sich 12:11:33 (1 s nach Tür zu), Gurt 12:11:40, Bestätigung (+ Bit 16) genau 60 s später; Zustand "besetzt, nicht angeschnallt" damit gesehen | über alle 42 Logs konsistent: Bit 28 = leer; 0x6 → 0x2 in allen 14 vollständigen Fällen nach exakt 60,0 s; Bit 30 = Klassifizierung läuft (60 s), Bit 31 = leer bestätigt, Bit 29 bei leerem Sitz = Gurt offen (0xB) / gesteckt (0x9). Keine Leuchten-Bits: die Beifahrer-Leuchte geht laut Nutzer beim Hinsetzen an und beim Anschnallen aus, das bildet das Kombiinstrument aus Bit 28 = 0 und Gurt-Bit 26 = 0 | Belegung **bestätigt** (C12 erledigt) |
 | `EmergencyStopSignal_maybe` | 0x09A Bit 61 | Flag | Notbremssignal (Warnblinker 0,3-s-Takt) nach der zweiten Vollbremsung 12:16:17-12:16:19; nicht bei der ersten (Ende bei 24 km/h) | alle Logs: 4 Episoden (3 am 15.09., 1 am 26.09.), jede exakt deckungsgleich mit dem automatischen Schnellblinken, beim manuellen Warnblinker nie. Auslösebedingung offen (11 andere HighDecel-Episoden bis -0,95 g ohne) | **bestätigt** (Name historisch), C7 erledigt |
 
+**Kilometerstand auf 0,1 km (09.12.):** `C001_ODO_Tenths` = 0x40A Seite C001 Byte6 High-Nibble (Zehntel-km), bitgleich mit Mode-01 PID 0xA6 (99,1–100 %). Ein eigener Trip-Zähler wird weiter nicht gesendet (Feldsuche 09.12. gegen 0xA6, inkl. Überlauf und Multiplex-Seiten). Der Trip lässt sich aber aus Kilometerstand minus Stand beim Reset rechnen. Resets von `AvgFuelConsumption` (0x4F3 = 0xFFFE) fallen in allen 8 Fällen seit Oktober auf das Tanken. Laut Nutzer (09.12.) setzt derselbe Reset den Trip auf 0, also **Trip = ODO auf 0,1 km − Stand beim letzten 0x4F3-Reset**. Der Abgleich mit dem Display steht noch aus. 0x40A/C001 Byte7 = Außentemperatur, ganze °C, Offset −40 (`C001_AmbientTemp`, 255 = kein Wert), damit auch unter 0 °C richtig. `AmbientTemp` auf 0x420 ist seit 09.12. **signed** (vorher lief es unter 0 °C auf ~60 °C über). Die 14 betroffenen Logs sind neu dekodiert, der Datalake ist neu gebaut. Bereich −32…+31,75 °C; ob über 32 °C korrekt dekodiert wird, ist erst im Sommer prüfbar (dann gegen `C001_AmbientTemp`).
+
 Trip-Kilometerstand und Restreichweite: auf dem HS-CAN nicht gefunden (Suche über alle Felder, 26.09.;
 für die Reichweite gezielt nach einem Feld 33 km → mehrere 100 km beim Tanken - nur Zufallstreffer).
 
@@ -100,6 +102,10 @@ zuordnen: Start (2026-11-22)“. Alle Regeln bitgenau über alle Frames aller 13
 | `PCM_0FD_Counter`, `PCM_167_Counter` | 0x0FD 23\|4, 0x167 31\|3 | Zähler im Rechentakt | **bestätigt** |
 | `PCM_4FA_Page`/`_PageValue` | 0x4FA 55\|3, 52\|7 | Seite 1..7, je Seite konstant 63/39/60/48/62/58/117; B7 Bit5..3, 1..0 = 0 | **bestätigt** (war „Prüfsumme/Rauschen“) |
 | `EngineRunOrIstop_4FA` | 0x4FA Bit 58 | 1 = Motor läuft oder i-stop-Stopp, ~4 s nach Abstellen bei Zündung EIN 0 | **bestätigt** |
+| `HighLoad_4FA` | 0x4FA Bit 30 | 1 = absolute Last (Mode-01 PID 0x43) ≥ ~50 % (W ≥ 128), hängt an der Last, nicht am Pedal; Schwelle/Hysterese 120–128 offen | **bestätigt** 09.12. (H-B-05) |
+| `ShiftUp_Recommend` / `ShiftDown_Recommend` | 0x0FD Bit 3 / Bit 4 | 1 = Hoch- bzw. Rückschaltempfehlung aktiv (`MT_Gear_Recommend` > bzw. < `MT_Gear_Actual`); nach Zündung EIN einige Sekunden beide 1 (Initwert) | **bestätigt** 11.12. (H-B-12, ersetzt H-B-10 `ShiftRecommendActive`) |
+| `MT_Gear_Recommend` | 0x0FD 13\|3 | empfohlener Gang, 0 = keine Empfehlung, 7 = Initwert; bitgleich mit Mode-01 PID 0x65 | **bestätigt** 11.12. (H-B-12) |
+| `MT_Gear_PCM` | 0x165 39\|3 | Gangnummer 0..6 wie DID 0x1985; im Rückwärtsgang 6 zusammen mit Bit 24 = 1 | **bestätigt** 11.12. (H-B-11) |
 
 Alle Zähler laufen mit Schritt 0/1/2 (Rechentakt rutscht gegen den Sendeplan, 0 und 2 paarweise); 0x167 und 0x200
 teilen denselben Takt. Nebenbefund 0x202: Drehzahl intern 13 Bit, Pedal 10 Bit. **Bilanz 22.11.:** offene PCM-Bits (Felder in ≥ 10 % der
@@ -108,6 +114,9 @@ Logs) 326 → 278; größte Reste 0x4DA 48, 0x4FE 48, 0x4D4 34, 0x42B 32, 0x21F 
 **Hypothesen aus der Kandidatensuche (24.11., Register H-B-*, Holdout ab Stufe 2 offen):** 0x165 Byte6-7 =
 Ist-Übersetzung ×1000 (Mode-01 A4; Byte6 = `MT_Gear_Position` ist nur das High-Byte); 0x130 Byte7 =
 round(CPP_PER_MZ-Wort·200/65536) bitgleich (0,5 %/LSB); 0x166 Byte0 ≈ 0,4 %/LSB (DBC-Skala 1,25 falsch), nicht bitgleich.
+**Stand 11.12.:** H-B-12 löst H-B-10 ab: 0x0FD Bit3 = hochschalten, Bit4 = runterschalten, `MT_Gear_Recommend` (13\|3) = empfohlener Gang, bitgleich mit Mode-01 PID 0x65. H-B-11 nach 3/3 Holdout-Tagen. Beide vom Nutzer bestätigt, DBC nachgeführt.
+**Stand 10.12.:** H-B-10 (0x0FD Bit3 = Schaltempfehlung aktiv, siehe Tabelle) nach 3/3 Holdout-Tagen (08./09./10.12., jeweils mit Kaltstart) vom Nutzer bestätigt, DBC `ShiftRecommendActive` (Klasse 2, 1 Bit); löst H-B-07 ab. H-B-11 Holdout-Tag 2/3.
+**Stand 09.12.:** H-B-05 (0x4FA Bit30, siehe Tabelle) und H-P0-02 (Mode-01 PID 0xA6 = Kilometerstand in 0,1 km, nur Diagnose, kein Broadcast) bestätigt. 0x0FD Bit3 neu gedeutet als „Schaltempfehlung aktiv“ (H-B-10, 1/3); 0x165 Byte4 Bits 7..5 zeigt im Rückwärtsgang 6 (H-B-11, löst H-B-09 ab).
 **Stand 30.11.:** H-B-02/H-B-03/H-B-06 je 2 von 3 Holdout-Tagen inkl. Kaltstart erfüllt; neu Kandidat H-B-09: 0x165 Byte4
 Bits 7..5 = Gangnummer 0..6 (DID 0x1985), nicht identisch mit `MT_Gear_Actual`.
 **Stand 01.12.:** H-B-06 (0x130 Byte5-6 = Drehzahl/2) Verhältnisteil 3/3 Holdout-Tage erfüllt, F40C-Vergleich in einem
@@ -116,6 +125,10 @@ Log knapp unter 90 % (Zeitabgleich bei schnellem Drehzahlwechsel), vom Nutzer am
 (0x166 Byte0 = Kupplungspedal 0,4 %/LSB, r ≥ 0,993, nicht bitgleich) nach 3/3 Holdout-Tagen inkl. Kaltstart vom Nutzer
 bestätigt (16 Bits, Klasse 1). DBC: `Clutch_Pedal_Position_related_2` Skala 1,25 → **0,4 %**; `Clutch_Pedal_Position_raw`
 bleibt Rohwert (Dash/Datalake), Bereich 0..200. H-B-09 Holdout-Tag 1/3.
+**Stand 07.12.:** H-B-01 (0x165 Byte6-7 = Ist-Übersetzung ×1000 wie Mode-01 A4, 97,2–99,2 % bitgleich) nach 3/3
+Holdout-Tagen inkl. Kaltstart vom Nutzer bestätigt (16 Bits, Klasse 1). `MT_Gear_Position` ist das High-Byte, Byte7 das
+Low-Byte; DBC nur Kommentar, kein eigenes 16-Bit-Signal (Überlappung). H-B-05 2/3, H-P0-02 2/3; H-B-07 (0x0FD Bit3 =
+F465 Bit6) verletzt, ersetzt durch Kandidat H-B-10 (Bit3 = Schaltempfehlung aktiv, F465-Nibble ≠ 0).
 
 ## B. Offene Werte mit beobachtetem Verhalten
 
@@ -136,7 +149,7 @@ Nur Felder, die in vielen Logs variieren. Zähler (Schrittweite konstant) und Pr
 | 0x4FA Byte2-3 | Bereinigter Byte-Sweep 30.09.: Moment 11 Logs r_med 0,65, Drosselklappe 6, ETC 4, Luftmasse 3 (0,74). `can_field_inspect` zeigt als stärkste Rangkorrelation Strecke/Zeit/Öltemperatur (0,73), Lastanteil also vorhanden, Trendanteil auch | Last-/Warmlaufadaption? | – |
 | 0x200 Byte6 Bit0 und Bit7..4 | Rest von Byte6 neben dem Zähler (Byte6 Bit3..1) und der Prüfsumme (Byte7), beide seit 22.11. geklärt (Teil A3); die frühere Korrelation von „Byte6-7“ mit Last kam aus der Prüfsumme über Byte0-1 | offen | – |
 | 0x21F Byte4-5 | Bereinigter Byte-Sweep 30.09.: MAP 6 Logs r_med 0,70 (in opendbc heißt 0x21F CRZ_EVENTS) | Saugrohr-/Lastgröße? | – |
-| 0x165 Byte7, 0x42B Byte0 | ändern selten, schwach mit Gang/Schub | unbekannt | – |
+| 0x42B Byte0 | ändert selten, schwach mit Gang/Schub (0x165 Byte7 seit 07.12. geklärt: Low-Byte der Ist-Übersetzung, H-B-01) | unbekannt | – |
 | 0x45A Bit 15 | Zustandsbit, an Motorbetrieb gekoppelt (0x202 Bit 63 gehört seit 22.11. zur Prüfsumme `PCM_202_Checksum`) | unbekannt | – |
 | 0x09D Bits 17/20/22 | **geklärt (26.09.)**: Lenkrad-Tempomattasten `CRU_CON_SW1`, Byte2 ist die invertierte Kopie von Byte0 (Teil A) | - | C8 erledigt |
 | 0x0FD Bit 4 | 41 Episoden in 22 Logs, ~2 s, oft Leerlauf-nah | unbekannt | – |

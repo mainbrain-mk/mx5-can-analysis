@@ -453,7 +453,7 @@
     "vorhersage": "bei periodischer Abfrage stimmt der Gang mit MT_Gear_Actual (0x0FD) und dem Drehzahl/Tempo-Gang ueberein, Uebersetzung je Gang konstant (2. Gang 2,991)"
    },
    "stand": "kandidat",
-   "beleg": "Pilot 22.11. (candump-2026-11-22_195529, t=53,5 s): 03 20 0B AF = Gang 2, 2,991; zeitgleich MT_Gear_Actual=2, Kupplung los, 799/min bei 10,5 km/h. Ein Messpunkt, Bestaetigung erst mit Zeitreihe (Hotlist, Stufe 3) an mehreren Tagen | 02.12. Zeitreihe 074006 (F4A4, n 2268): Uebersetzung je Gang konstant (1. 5087, 2. 2991, 3. 2035, 4. 1594, 5. 1286, 6. 1000), Gang == MT_Gear_Actual in 94,33 % der Abtastungen mit Gang > 0 (n 1675); Abweichungen nicht einzeln geprueft. Stuetzt die Deutung, Vorhersage hat keine Quote - bleibt Kandidat, bis eine pruefbare Quote formuliert ist."
+   "beleg": "Pilot 22.11. (candump-2026-11-22_195529, t=53,5 s): 03 20 0B AF = Gang 2, 2,991; zeitgleich MT_Gear_Actual=2, Kupplung los, 799/min bei 10,5 km/h. Ein Messpunkt, Bestaetigung erst mit Zeitreihe (Hotlist, Stufe 3) an mehreren Tagen | 02.12. Zeitreihe 074006 (F4A4, n 2268): Uebersetzung je Gang konstant (1. 5087, 2. 2991, 3. 2035, 4. 1594, 5. 1286, 6. 1000), Gang == MT_Gear_Actual in 94,33 % der Abtastungen mit Gang > 0 (n 1675); Abweichungen nicht einzeln geprueft. Stuetzt die Deutung, Vorhersage hat keine Quote - bleibt Kandidat, bis eine pruefbare Quote formuliert ist. | 08.12. (Hotlist, ~2 Hz): Gang == MT_Gear_Actual 98,74/98,90/100,00/85,94 % (n 3480/5007/229/256; 162647 Rangierfahrt mit Rueckwaertsgang). Uebersetzungen je Gang wie 02.12. (1. 5087, 2. 2991, 3. 2035, 4. 1594, 5. 1286, 6. 1000), daneben im 1./2. Gang einzelne Zwischenwerte (4594, 3100, 3154, 5124, 5159). Bleibt Kandidat ohne Quote. | 09.12.: Gang == MT_Gear_Actual 99,57 % (145503, Kaltstart, n 1626) / 97,70 % (151659 mit Rueckwaertsgang, n 1785). Bleibt Kandidat ohne Quote. | 11.12.: Gang == MT_Gear_Actual 99,19/99,00 % (n 983/1099). Bleibt Kandidat ohne Quote."
   },
   {
    "id": "H-P0-02",
@@ -464,8 +464,8 @@
     "typ": "kampagne",
     "vorhersage": "Wert/10 = C001_ODO (0x40A) auf 1 km, steigt mit der Fahrstrecke"
    },
-   "stand": "hypothese",
-   "beleg": "Pilot 22.11.: 0x001A7C8D = 173582,1 km, zeitgleich C001_ODO = 173582 km. SAE-Standarddefinition, ein Messpunkt | 02.12.: Holdout-Tag 1/3 erfuellt, darin Kaltstart (074006, n 2267).",
+   "stand": "bestaetigt",
+   "beleg": "Pilot 22.11.: 0x001A7C8D = 173582,1 km, zeitgleich C001_ODO = 173582 km. SAE-Standarddefinition, ein Messpunkt | 02.12.: Holdout-Tag 1/3 erfuellt, darin Kaltstart (074006, n 2267). | 07.12.: Holdout-Tag 2/3 erfuellt (081733 Kaltstart, 085110). | 08.12.: Holdout-Tag 3/3 erfuellt, darin Kaltstart (082627): alle 4 Logs |floor-ODO| <= 1 in 100 %, Differenz -0,10..+0,90 km, monoton (n 4799/7573/257/347, 174624,4-174705,0 km). Regel 1 formal erfuellt, Bestaetigung wartet auf Nutzer-Ja. | 09.12.: vom Nutzer bestaetigt (Nutzer-Ja nach 3/3 Holdout-Tagen 02.12./07.12./08.12. inkl. Kaltstarts). Diagnose-PID, kein HS-CAN-Broadcast: keine DBC-Aenderung.",
    "holdout": [
     {
      "datum": "2026-12-02",
@@ -474,6 +474,14 @@
      "n": 2267,
      "ergebnis": "F4A6/10 - C001_ODO (0x40A, Frame davor) in -0,10..+0,90 km, also ODO = abgerundeter Wert; |floor-ODO|<=1 in 100 %; monoton; Fenster t 3876-5113 s",
      "geprueft": "2026-12-02"
+    },
+    {
+     "datum": "2026-12-07",
+     "geprueft": "2026-12-07",
+     "log": "candump-2026-12-07_081733",
+     "kaltstart": true,
+     "n": 850,
+     "ergebnis": "F4A6/10 - C001_ODO (Frame davor) -0,10..+0,90 km, |floor-ODO|<=1 100 %, monoton; dazu 085110 n 1407 gleich"
     }
    ]
   },
@@ -486,8 +494,8 @@
     "typ": "kampagne",
     "vorhersage": "0x165 Byte6-7 == F4A4 Byte2-3 bitgleich in >= 95 % der F4A4-Antworten (Frame davor/danach zaehlt mit), in jedem Stufe-2-Log mit >= 50 Antworten, an >= 3 Tagen inkl. Kaltstart"
    },
-   "stand": "hypothese",
-   "beleg": "Kandidatensuche pcm_candidates.py, 24.11.; Herleitung NUR an Handy-Dongle-Logs 12.09./14.09. (081105, 163711, 173057, 211833), die 0x0478/0xF4A4 damals abfragten. Holdout = Stufe-2-Logs nach dem 24.11. (beide DIDs sind in der Rotation). Byte6 == C in 96,6-100 %, Byte7 == D in 95,7-98,0 % (naechster Frame); Gang-Kreuztabelle 2 Logs: jede Uebersetzung genau ein Byte7-High-Nibble. Stuetzt H-P0-01. 26.11. (Nutzerhinweis): 25.11. 08:06 und 26.11. 07:59 waren Kaltstarts (Kuehlmittel 3 bzw. 12 C, Oel 2,8 bzw. 0,1 C), aber 0x0478/0xF4A4 wurden in beiden Fahrten nicht abgefragt (Rotationsgruppen 03xx bzw. 20xx-DAxx) - zaehlt nicht als Kaltstart-Holdout. In Stufe 2 trifft eine Kaltstartfahrt die passende Gruppe nur zufaellig (~1/21 je Morgen); Kaltstart-Pruefung braucht die Hotlist (Stufe 3) | 28.11.: Holdout-Tag 1/3 erfuellt, darin der Kaltstart (222117). | 02.12.: Holdout-Tag 2/3 erfuellt (074006, 98,94 %, Kaltstart Kuehlmittel 1 C). 145918/161500/162743 ohne F4A4.",
+   "stand": "bestaetigt",
+   "beleg": "Kandidatensuche pcm_candidates.py, 24.11.; Herleitung NUR an Handy-Dongle-Logs 12.09./14.09. (081105, 163711, 173057, 211833), die 0x0478/0xF4A4 damals abfragten. Holdout = Stufe-2-Logs nach dem 24.11. (beide DIDs sind in der Rotation). Byte6 == C in 96,6-100 %, Byte7 == D in 95,7-98,0 % (naechster Frame); Gang-Kreuztabelle 2 Logs: jede Uebersetzung genau ein Byte7-High-Nibble. Stuetzt H-P0-01. 26.11. (Nutzerhinweis): 25.11. 08:06 und 26.11. 07:59 waren Kaltstarts (Kuehlmittel 3 bzw. 12 C, Oel 2,8 bzw. 0,1 C), aber 0x0478/0xF4A4 wurden in beiden Fahrten nicht abgefragt (Rotationsgruppen 03xx bzw. 20xx-DAxx) - zaehlt nicht als Kaltstart-Holdout. In Stufe 2 trifft eine Kaltstartfahrt die passende Gruppe nur zufaellig (~1/21 je Morgen); Kaltstart-Pruefung braucht die Hotlist (Stufe 3) | 28.11.: Holdout-Tag 1/3 erfuellt, darin der Kaltstart (222117). | 02.12.: Holdout-Tag 2/3 erfuellt (074006, 98,94 %, Kaltstart Kuehlmittel 1 C). 145918/161500/162743 ohne F4A4. | 07.12.: Holdout-Tag 3/3 erfuellt (081733 Kaltstart 97,30 %, 085110 97,23 %); Quote niedriger als 28.11./02.12. (98,7-99,2 %), Abweichungen nicht einzeln geprueft. Alle Stufe-2-Logs seit 28.11. mit F4A4 erfuellen die Vorhersage. Regel 1 formal erfuellt - Bestaetigung wartet auf Nutzer-Ja. | 07.12.: vom Nutzer bestaetigt (Nutzer-Ja nach 3/3 Holdout-Tagen inkl. Kaltstart). DBC: Kommentar an MT_Gear_Position (Byte6 = High-Byte der Uebersetzung), kein eigenes 16-Bit-Signal wegen Ueberlappung.",
    "holdout": [
     {
      "datum": "2026-11-28",
@@ -512,6 +520,22 @@
      "n": 2268,
      "ergebnis": "bitgleich 98,94 % (Frame davor/danach); Kuehlmittel Start 1 C",
      "geprueft": "2026-12-02"
+    },
+    {
+     "datum": "2026-12-07",
+     "geprueft": "2026-12-07",
+     "log": "candump-2026-12-07_081733",
+     "kaltstart": true,
+     "n": 851,
+     "ergebnis": "bitgleich 97,30 % (Frame davor/danach); Kuehlmittel Start 1 C"
+    },
+    {
+     "datum": "2026-12-07",
+     "geprueft": "2026-12-07",
+     "log": "candump-2026-12-07_085110",
+     "kaltstart": false,
+     "n": 1406,
+     "ergebnis": "bitgleich 97,23 % (Frame davor/danach)"
     }
    ]
   },
@@ -628,8 +652,26 @@
     "typ": "kampagne",
     "vorhersage": "in jedem neuen Log mit >= 200 F443-Antworten und Grundrate Bit30=1 >= 5 %: Bit30 (0x4FA-Frame davor) == (W(F443) >= 128) in >= 97 %; P(1 | W < 102, Last < 40 %) <= 0,02; P(1 | W >= 141, Last >= 55 %) >= 0,95"
    },
-   "stand": "hypothese",
-   "beleg": "Kandidatensuche 27.11.: 0x4FA 30|1 gegen 22:F443 (W0 shift 7 / b1.7), exakt_min 0,995 in 2 Logs. Von Hand (scratch anchor.py, Frame davor): 164821 n=989, Grundrate 0,138, W>=128 trifft 98,79 %; 172326 n=211, Grundrate 0,081, 98,58 % (beste Schwelle 120: 99,05 %). P(1) je Lastband: < 40 % 0,00 (n=737/187), 40-50 % 0,05/0,30, 50-60 % 0,94/1,00, >= 60 % 1,00. Herleitung NUR 164821/172326 (27.11.); Holdout = Logs nach dem 27.11. mit F443 in der Rotation, >= 3 Tage inkl. Kaltstart. | Herleitungslogs 164821/172326 mit Klima an (Nutzer 27.11.); Holdout moeglichst auch ohne Klima. | 28.11. informativ, NICHT gezaehlt (n=188 < 200): Kaltstart 120307, Grundrate 0,059, Bit30 == (W>=128) 100,00 %, P(1|W<102)=0,000, P(1|W>=141)=1,000 (n=10). | Nutzer 28.11.: Klima laeuft fast immer (gegen Beschlagen), aus nur bei offenem Dach. RoofGraphicStatus (0x472) zeigt seit 01.10. keine Dachbewegung mehr (alle Logs Oktober/November konstant 0) -> alle Herleitungs- und Holdout-Logs seit Oktober mit Klima; 'Holdout ohne Klima' ist im Winter nicht erreichbar und keine Bedingung (Regel 1 unveraendert). Ein Klima-Bit auf dem HS-CAN ist nicht bekannt. | 02.12. informativ, NICHT gezaehlt (Grundrate 0,040 < 5 %, Vorbedingung der Vorhersage nicht erfuellt): 074006 n 1419, Bit30 == (W>=128) 99,79 %, P(1|W<102) 0,001, P(1|W>=141) 0,978 (n 46) - alle Teilwerte im Sinne der Hypothese."
+   "stand": "bestaetigt",
+   "beleg": "Kandidatensuche 27.11.: 0x4FA 30|1 gegen 22:F443 (W0 shift 7 / b1.7), exakt_min 0,995 in 2 Logs. Von Hand (scratch anchor.py, Frame davor): 164821 n=989, Grundrate 0,138, W>=128 trifft 98,79 %; 172326 n=211, Grundrate 0,081, 98,58 % (beste Schwelle 120: 99,05 %). P(1) je Lastband: < 40 % 0,00 (n=737/187), 40-50 % 0,05/0,30, 50-60 % 0,94/1,00, >= 60 % 1,00. Herleitung NUR 164821/172326 (27.11.); Holdout = Logs nach dem 27.11. mit F443 in der Rotation, >= 3 Tage inkl. Kaltstart. | Herleitungslogs 164821/172326 mit Klima an (Nutzer 27.11.); Holdout moeglichst auch ohne Klima. | 28.11. informativ, NICHT gezaehlt (n=188 < 200): Kaltstart 120307, Grundrate 0,059, Bit30 == (W>=128) 100,00 %, P(1|W<102)=0,000, P(1|W>=141)=1,000 (n=10). | Nutzer 28.11.: Klima laeuft fast immer (gegen Beschlagen), aus nur bei offenem Dach. RoofGraphicStatus (0x472) zeigt seit 01.10. keine Dachbewegung mehr (alle Logs Oktober/November konstant 0) -> alle Herleitungs- und Holdout-Logs seit Oktober mit Klima; 'Holdout ohne Klima' ist im Winter nicht erreichbar und keine Bedingung (Regel 1 unveraendert). Ein Klima-Bit auf dem HS-CAN ist nicht bekannt. | 02.12. informativ, NICHT gezaehlt (Grundrate 0,040 < 5 %, Vorbedingung der Vorhersage nicht erfuellt): 074006 n 1419, Bit30 == (W>=128) 99,79 %, P(1|W<102) 0,001, P(1|W>=141) 0,978 (n 46) - alle Teilwerte im Sinne der Hypothese. | 07.12.: Holdout-Tag 2/3 erfuellt, darin Kaltstart (081733, 99,77 %, Kuehlmittel 1 C). | 08.12.: Holdout-Tag 3/3 erfuellt, darin Kaltstart (082627, Kuehlmittel 5 C): 082627 99,02 % (n 4800, Grundrate 0,092, P(1|W<102) 0,001, P(1|W>=141) 0,979), 142822 99,10 % (n 7574), 161218 98,83 % (n 257); 162647 informativ (Grundrate 0,049 < 5 %, 99,71 %). Versatz +-0,5 s 93-96 %, Maximum bei 0. Regel 1 formal erfuellt (07.12. + 08.12. Kaltstarts), Bestaetigung wartet auf Nutzer-Ja. | 09.12.: vom Nutzer bestaetigt (Nutzer-Ja nach 3/3 Holdout-Tagen 06.12./07.12./08.12., Kaltstarts 07.12. und 08.12.). DBC: neues Signal HighLoad_4FA (0x4FA 30|1) mit Kommentar.",
+   "holdout": [
+    {
+     "datum": "2026-12-06",
+     "log": "candump-2026-12-06_145455",
+     "kaltstart": false,
+     "n": 526,
+     "ergebnis": "Bit30 (0x4FA-Frame davor) == (W(F443)>=128) 97,53 %, Grundrate 0,234, P(1|W<102) 0,000 (n 321), P(1|W>=141) 0,968 (n 31), Wmax 225; Zeitbezug per Versatz +-0,5/2 s geprueft (Maximum bei 0). Vorhersage erfuellt -> Tag 1/3, kein Kaltstart (zweite Fahrt des Tages)",
+     "geprueft": "2026-12-06"
+    },
+    {
+     "datum": "2026-12-07",
+     "geprueft": "2026-12-07",
+     "log": "candump-2026-12-07_081733",
+     "kaltstart": true,
+     "n": 873,
+     "ergebnis": "Bit30 (0x4FA-Frame davor) == (W(F443)>=128) 99,77 %, Grundrate 0,112, P(1|W<102) 0,000 (n 687), P(1|W>=141) 1,000 (n 59), Wmax 229; Versatz +-0,5 s 95,2/95,8 %, +-2 s 88,8/89,4 %, Maximum bei 0. Kaltstart Kuehlmittel 1 C"
+    }
+   ]
   },
   {
    "id": "H-B-06",
@@ -711,7 +753,7 @@
     "vorhersage": "in jedem neuen Log mit >= 100 F465-Antworten und Anker-Grundrate >= 3 %: 0x0FD Bit3 (Frame davor) == F465 Byte1 Bit6 in >= 98 %"
    },
    "stand": "kandidat",
-   "beleg": "Kandidatensuche 28.11. (3|1, 4|2 gegen F465 B1/W0/b1.6, exakt_min 0,988, 2 Logs). Von Hand: 120307 121/121 gleich (Anker=1 in 45), 120849 1266/1281 (15x Feld 1 / Anker 0, Uebergaenge nicht geprueft); Bit4 dort immer 0, Bit5 immer 1. Naechster Schritt: F465-Nibble gegen Ist-Gang (Drehzahl/v) und Schaltanzeige vergleichen, 0x0FD-Nachbarbits mitnehmen. Herleitung 120307/120849; Holdout = Logs nach dem 28.11. | 02.12.: Holdout-Tag 1/3 erfuellt, darin Kaltstart (074006, 99,72 %, n 1411). Nebenbefund: F465 B1>>4 gegen MT_Gear_Actual (0x0FD 19|3): 0 bei 81 % der Abtastungen in allen Gaengen; sonst 3<->2. (3), 4<->3. (7), 5<->4. (77), 6<->5. (25) bzw. 4. (21) - Nibble = naechsthoeherer Gang, passt zur Schaltempfehlung (Hochschalten) mit 0 = keine Empfehlung; Bit6 also 'Empfehlung 4./5./6.'. Nur Deutung, nicht geprueft.",
+   "beleg": "Kandidatensuche 28.11. (3|1, 4|2 gegen F465 B1/W0/b1.6, exakt_min 0,988, 2 Logs). Von Hand: 120307 121/121 gleich (Anker=1 in 45), 120849 1266/1281 (15x Feld 1 / Anker 0, Uebergaenge nicht geprueft); Bit4 dort immer 0, Bit5 immer 1. Naechster Schritt: F465-Nibble gegen Ist-Gang (Drehzahl/v) und Schaltanzeige vergleichen, 0x0FD-Nachbarbits mitnehmen. Herleitung 120307/120849; Holdout = Logs nach dem 28.11. | 02.12.: Holdout-Tag 1/3 erfuellt, darin Kaltstart (074006, 99,72 %, n 1411). Nebenbefund: F465 B1>>4 gegen MT_Gear_Actual (0x0FD 19|3): 0 bei 81 % der Abtastungen in allen Gaengen; sonst 3<->2. (3), 4<->3. (7), 5<->4. (77), 6<->5. (25) bzw. 4. (21) - Nibble = naechsthoeherer Gang, passt zur Schaltempfehlung (Hochschalten) mit 0 = keine Empfehlung; Bit6 also 'Empfehlung 4./5./6.'. Nur Deutung, nicht geprueft. | 07.12.: Vorhersage an echtem Holdout (081733, Kaltstart) verletzt, 95,75 %. Kein Logfehler: Bit3 ist bei Nibble 2/3 ebenfalls 1. Bit6-Deutung damit widerlegt, Eintrag bleibt stehen; abgeloest durch H-B-10 (Bit3 = Nibble != 0). | 10.12.: durch H-B-10 (bestaetigt) abgeloest; Bit6-Deutung nicht weiter verfolgt.",
    "holdout": [
     {
      "datum": "2026-12-02",
@@ -720,6 +762,14 @@
      "n": 1411,
      "ergebnis": "0x0FD Bit3 == F465 B1 Bit6 in 99,72 % (Anker-Grundrate 0,092); Kuehlmittel Start 1 C",
      "geprueft": "2026-12-02"
+    },
+    {
+     "datum": "2026-12-07",
+     "geprueft": "2026-12-07",
+     "log": "candump-2026-12-07_081733",
+     "kaltstart": true,
+     "n": 1413,
+     "ergebnis": "VERLETZT: 0x0FD Bit3 == F465 B1 Bit6 nur 95,75 % (< 98 %), Anker-Grundrate 0,145. Abweichungen 56x Bit3=1 bei Nibble 2/3 (Bit6=0), mehrsekuendige Bloecke, mit Frame danach nicht geheilt; 4x Nibble 5 / Bit3=0"
     }
    ]
   },
@@ -733,7 +783,7 @@
     "vorhersage": "in jedem neuen Log mit >= 100 F462-Antworten: P(0x20A Bit39=1 | Moment >= 6 %) >= 0,95 und P(1 | Moment == 0 %) <= 0,10; Bit24 == NOT Bit39 in >= 99 % der 0x20A-Frames"
    },
    "stand": "kandidat",
-   "beleg": "Kandidatensuche 28.11. (0x20A 39|1 / 24|1, 0x200 39|1 gegen F462 b0.7). Von Hand: 120307 P(1|Moment >= 6 %) 0,963 (n 81), P(1|0 %) 0,077 (n 39); 120849 0,998 (n 1144) / 0,061 (n 131). 0x200 Bit39 aehnlich (Kreuztabelle 120849 [[132,19],[0,1129]]), Zusammenhang mit 0x20A offen. Herleitung 120307/120849; Holdout = Logs nach dem 28.11. | 02.12. Holdout 074006 (n 1411, kein Logfehler): P(1|Moment>=6 %) 0,995 erfuellt, Bit24 == NOT Bit39 100,00 % erfuellt, aber P(1|Moment==0 %) 0,328 (n 64) > 0,10 VERLETZT. Moment==0 kam nur warm vor (Kuehlmittel 88-91 C). Aufgeteilt nach Zeit seit letzter Abtastung mit Moment > 0 (F462 alle ~0,63 s): 0-1 s 0,562 (n 32), 1-2 s 0,105 (n 19), 2-4 s 0,100 (n 10), > 4 s 0,000 (n 3). Das Bit faellt also erst ~1-2 s nach Moment 0 - passt zu verzoegerter Schubabschaltung (DBC-Name FuelNotCut), nicht zum Vorzeichen des Moments. Vorhersage wird nicht gelockert; Kandidat bleibt, Deutung 'Schubabschaltung aktiv' braucht einen eigenen Anker (Einspritzzeit/Kraftstoffzaehler 0x420)."
+   "beleg": "Kandidatensuche 28.11. (0x20A 39|1 / 24|1, 0x200 39|1 gegen F462 b0.7). Von Hand: 120307 P(1|Moment >= 6 %) 0,963 (n 81), P(1|0 %) 0,077 (n 39); 120849 0,998 (n 1144) / 0,061 (n 131). 0x200 Bit39 aehnlich (Kreuztabelle 120849 [[132,19],[0,1129]]), Zusammenhang mit 0x20A offen. Herleitung 120307/120849; Holdout = Logs nach dem 28.11. | 02.12. Holdout 074006 (n 1411, kein Logfehler): P(1|Moment>=6 %) 0,995 erfuellt, Bit24 == NOT Bit39 100,00 % erfuellt, aber P(1|Moment==0 %) 0,328 (n 64) > 0,10 VERLETZT. Moment==0 kam nur warm vor (Kuehlmittel 88-91 C). Aufgeteilt nach Zeit seit letzter Abtastung mit Moment > 0 (F462 alle ~0,63 s): 0-1 s 0,562 (n 32), 1-2 s 0,105 (n 19), 2-4 s 0,100 (n 10), > 4 s 0,000 (n 3). Das Bit faellt also erst ~1-2 s nach Moment 0 - passt zu verzoegerter Schubabschaltung (DBC-Name FuelNotCut), nicht zum Vorzeichen des Moments. Vorhersage wird nicht gelockert; Kandidat bleibt, Deutung 'Schubabschaltung aktiv' braucht einen eigenen Anker (Einspritzzeit/Kraftstoffzaehler 0x420). | 08.12.: wieder P(1|Moment==0 %) > 0,10 verletzt (0,168/0,178/0,133/0,372, n 666/1291/45/43), P(1|Moment>=6 %) 0,983-0,997 und Bit24 == NOT Bit39 100 % erfuellt. Bestaetigt das Muster vom 02.12. (Bit faellt verzoegert), bleibt Kandidat. | 09.12.: wieder P(1|Moment==0 %) > 0,10 (0,166/0,188, n 289/399), P(1|Moment>=6 %) 0,990/0,991 und Bit24 == NOT Bit39 100 % erfuellt (145503 Kaltstart, 151659). Gleiches Muster, bleibt Kandidat. | 11.12.: P(1|Moment==0 %) 0,189/0,252 (n 185/214) wieder > 0,10, P(1|Moment>=6 %) 0,990/0,990, Bit24 == NOT Bit39 100 %. Gleiches Muster, bleibt Kandidat."
   },
   {
    "id": "H-B-09",
@@ -745,7 +795,7 @@
     "typ": "kampagne",
     "vorhersage": "in jedem neuen Log mit >= 100 Antworten auf 0x1985: 0x165 Byte4>>5 (Frame davor) == 0x1985 Byte0 in >= 98 %; zusaetzlich (von Hand) Abweichungsmuster gegen MT_Gear_Actual und Kupplung (0x130 Byte7) beschreiben"
    },
-   "beleg": "Kandidatensuche 30.11. (0x165 37|1/38|1/39|1/39|3 gegen 22:1985 B0, exakt_min 1,0 in 2 Logs, erster 25.11. 151456). Von Hand 151456: Kreuztabelle 1403/1404 diagonal (eine Abweichung 0->2). Herleitung an den Kandidaten-Logs bis 30.11.; Holdout = Logs nach dem 30.11. mit 0x1985 in der Rotation, >= 3 Tage inkl. Kaltstart. | 03.12.: Holdout-Tag 1/3 (170407, kein Kaltstart).",
+   "beleg": "Kandidatensuche 30.11. (0x165 37|1/38|1/39|1/39|3 gegen 22:1985 B0, exakt_min 1,0 in 2 Logs, erster 25.11. 151456). Von Hand 151456: Kreuztabelle 1403/1404 diagonal (eine Abweichung 0->2). Herleitung an den Kandidaten-Logs bis 30.11.; Holdout = Logs nach dem 30.11. mit 0x1985 in der Rotation, >= 3 Tage inkl. Kaltstart. | 03.12.: Holdout-Tag 1/3 (170407, kein Kaltstart). | 08.12.: VERLETZT in 162647 (89,34 %, n 347); 082627 (Kaltstart) 99,25 %, 142822 99,39 %, 161218 99,61 % erfuellt. Kein Logfehler, echter Widerspruch zur Aussage 'Werte 0..6, gleich': 0x1985 B0 nimmt auch 7 an (alle Logs, 34/40/36 Abtastungen), und zwar genau im Rueckwaertsgang (0x165 Bit24 ReverseGear = 1 in 110/110); 0x165 39|3 zeigt dann 6 (110/110). Ohne 1985 = 7: 99,96/99,92/99,68 %. Eintrag bleibt Kandidat mit diesem Befund, abgeloest durch H-B-11. | 09.12.: 145503 99,95 %, 151659 98,30 % (34 Abtastungen 1985 = 7 im Rueckwaertsgang, ohne sie 99,86 %). Abgeloest durch H-B-11, wird nicht weiter gezaehlt.",
    "holdout": [
     {
      "datum": "2026-12-03",
@@ -756,6 +806,86 @@
      "geprueft": "2026-12-03"
     }
    ]
+  },
+  {
+   "id": "H-B-10",
+   "datum": "2026-12-07",
+   "stand": "verworfen",
+   "klasse": 2,
+   "aussage": "0x0FD Bit3 (3|1) = Mode-01-PID 0x65 (DID 0xF465) Byte1 oberes Nibble != 0, also 'Schaltempfehlung aktiv' (Nibble = empfohlener Gang, 0 = keine Empfehlung, vgl. H-B-07-Nebenbefund). Loest H-B-07 (Bit6) ab",
+   "pruefung": {
+    "typ": "kampagne",
+    "vorhersage": "in jedem neuen Log mit >= 100 F465-Antworten und Anker-Grundrate (Nibble != 0) >= 3 %: 0x0FD Bit3 (Frame davor) == (F465 B1>>4 != 0) in >= 98 %"
+   },
+   "beleg": "Hergeleitet 07.12. aus der H-B-07-Verletzung: Kreuztabelle Nibble x Bit3 in 081733 (n 1413): Nibble 0 -> Bit3 0 in 1152/1153, Nibble 2..6 -> Bit3 1 in 255/259 (4x Nibble 5/Bit3 0) = 99,65 % gleich; 074006 (02.12.) 1410/1411 = 99,93 %. Herleitungslogs 074006/081733 zaehlen nicht; Holdout = Logs nach dem 07.12. mit F465, >= 3 Tage inkl. Kaltstart. | 08.12.: Holdout-Tag 1/3 erfuellt, darin Kaltstart: 082627 99,21 % (n 4800, Grundrate 0,201), 142822 99,88 % (n 7574), 162647 100,00 % (n 347); 161218 nicht gezaehlt (Grundrate 0,016 < 3 %, 100 %). Abweichungen v. a. Nibble 5 mit Bit3 0 (082627: 27/345) und Nibble 3 (7/63), Nibble 0 -> Bit3 1 nur 3/3836 bzw. 6/6019. Alte Bit6-Deutung (H-B-07) heute 94,5-98,4 %. | 09.12.: Holdout-Tag 2/3 erfuellt, darin Kaltstart (145503, Kuehlmittel 4 C): 145503 99,79 % (n 1908, Grundrate 0,292), 151659 99,86 % (n 2171, Grundrate 0,152). Nibble 0 -> Bit3 1 nur 2/1351 bzw. 3/1840, Nibble 2..6 -> Bit3 0 nur 1x (Nibble 5 bzw. 6). Alte Bit6-Deutung (H-B-07) 97,80/97,51 %. | 10.12.: Holdout-Tag 3/3 erfuellt, darin Kaltstart (081852, Kuehlmittel 7 C): 081852 99,72 % (n 3901, Grundrate 0,067), 162849 99,86 % (n 5553, Grundrate 0,109), 172454 100,00 % (n 244, Grundrate 0,295). Nibble 0 -> Bit3 1 nur 3/3639 bzw. 2/4947. Auffaellig: Nibble 2 -> Bit3 0 in 8/31 bzw. 5/74, jeweils als zusammenhaengende Episode von ~3 s (081852 t 1950-1953, 162849 t 591-593) bei 14-26 km/h mit Kupplungsbetaetigung und Gangwechsel; Frame danach aendert daran nichts. Erklaerung offen (Restfrage, kein Verstoss: Quote >= 98 %). Alte Bit6-Deutung (H-B-07) 98,36/98,06/99,59 %. Regel 1 formal erfuellt (Kaltstarts 08.12./09.12./10.12.), Bestaetigung wartet auf Nutzer-Ja. | 10.12.: vom Nutzer bestaetigt (Nutzer-Ja nach 3/3 Holdout-Tagen 08.12./09.12./10.12., jeweils mit Kaltstart). DBC: neues Signal ShiftRecommendActive (0x0FD 3|1) mit Kommentar. Restfrage Nibble-2-Episoden bei Kupplung/Gangwechsel bleibt im Kommentar. | 11.12.: ZURUECKGESTUFT, Deutung zu weit. Quote weiter erfuellt (99,56/99,85 %), aber in 140559 (t 243,8-245,7 s) war Bit3 = 0 bei aktiver Empfehlung 5. Gang im 6. Gang (~1000/min): Bit3 zeigt nur die Hochschaltempfehlung, die Rueckschaltempfehlung steht in Bit4. Das erklaert auch die offenen Nibble-2-Episoden vom 10.12. Abgeloest durch H-B-12. | 11.12.: durch bestaetigtes H-B-12 ersetzt.",
+   "holdout": [
+    {
+     "datum": "2026-12-09",
+     "geprueft": "2026-12-09",
+     "log": "candump-2026-12-09_145503",
+     "kaltstart": true,
+     "n": 1908,
+     "ergebnis": "0x0FD Bit3 (Frame davor) == (F465 B1>>4 != 0) 99,79 %, Grundrate 0,292; dazu 151659 99,86 % (n 2171)"
+    },
+    {
+     "datum": "2026-12-10",
+     "geprueft": "2026-12-10",
+     "log": "candump-2026-12-10_081852",
+     "kaltstart": true,
+     "n": 3901,
+     "ergebnis": "0x0FD Bit3 (Frame davor) == (F465 B1>>4 != 0) 99,72 %, Grundrate 0,067; dazu 162849 99,86 % (n 5553), 172454 100,00 % (n 244)"
+    }
+   ]
+  },
+  {
+   "id": "H-B-11",
+   "datum": "2026-12-08",
+   "stand": "bestaetigt",
+   "klasse": 2,
+   "aussage": "0x165 Byte4 Bits 7..5 (39|3 BE) = Gangnummer wie DID 0x1985 Byte0 fuer die Vorwaertsgaenge 0..6; 0x1985 Byte0 = 7 ist der Rueckwaertsgang, 0x165 39|3 zeigt dann 6 (zusammen mit 0x165 Bit24 ReverseGear = 1). Loest H-B-09 ab",
+   "pruefung": {
+    "typ": "kampagne",
+    "vorhersage": "in jedem neuen Log mit >= 100 Antworten auf 0x1985: 0x165 Byte4>>5 (Frame davor) == 0x1985 Byte0 in >= 98 % der Abtastungen mit 1985 B0 <= 6; bei 1985 B0 == 7 (sofern >= 10 Abtastungen): 0x165 Byte4>>5 == 6 und 0x165 Bit24 == 1 in >= 95 %"
+   },
+   "beleg": "Hergeleitet 08.12. aus der H-B-09-Verletzung (162647): 1985 = 7 in 082627/142822/162647 (34/40/36 Abtastungen) immer mit ReverseGear (0x165 Bit24) = 1 und 0x165 39|3 = 6 (110/110); ohne 7 gleich 99,96/99,92/99,68 %. Herleitungslogs 08.12. zaehlen nicht; Holdout = Logs nach dem 08.12. mit 0x1985 (Hotlist), >= 3 Tage inkl. Kaltstart. Offen: warum 6 statt eines eigenen Codes (Feld 3 Bit, 7 waere frei). | 09.12.: Holdout-Tag 1/3 erfuellt, darin Kaltstart (145503, Kuehlmittel 4 C): Vorwaertsteil 99,95 % (n 1908, kein Rueckwaertsgang) bzw. 99,86 % (151659, n 2137), mit Frame danach je 100 %; Rueckwaertsteil 151659: 1985 = 7 in 34 Abtastungen, 0x165 39|3 = 6 und Bit24 = 1 in 34/34. | 10.12.: Holdout-Tag 2/3 erfuellt, darin Kaltstart (081852, Kuehlmittel 7 C): Vorwaerts 99,97 % (n 3847), 162849 99,93 % (n 5551), 172454 100,00 % (n 240), mit Frame danach je 100 %; Rueckwaertsteil: 1985 = 7 in 54/3/4 Abtastungen, 0x165 39|3 = 6 und Bit24 = 1 in 54/54 (081852; 162849/172454 je < 10 Abtastungen, 3/3 und 4/4 informativ). | 11.12.: Holdout-Tag 3/3 erfuellt: Vorwaerts 100,00 % (140559, n 1353, kein Rueckwaertsgang) / 100,00 % (142610, n 1329); Rueckwaerts 9/9 (142610, < 10 Abtastungen, informativ). Regel 1 formal erfuellt (09./10./11.12., Kaltstarts 09. und 10.12.), Bestaetigung wartet auf das Ja des Nutzers. | 11.12.: vom Nutzer bestaetigt. DBC: neues Signal MT_Gear_PCM (0x165 39|3).",
+   "holdout": [
+    {
+     "datum": "2026-12-09",
+     "geprueft": "2026-12-09",
+     "log": "candump-2026-12-09_145503",
+     "kaltstart": true,
+     "n": 1908,
+     "ergebnis": "Vorwaerts 99,95 % (Frame davor), kein Rueckwaertsgang; dazu 151659 Vorwaerts 99,86 % (n 2137), 1985=7 -> 165=6 & Bit24 34/34"
+    },
+    {
+     "datum": "2026-12-10",
+     "geprueft": "2026-12-10",
+     "log": "candump-2026-12-10_081852",
+     "kaltstart": true,
+     "n": 3901,
+     "ergebnis": "Vorwaerts 99,97 % (Frame davor), 1985=7 -> 165=6 & Bit24 54/54; dazu 162849 99,93 % (n 5551), 172454 100,00 % (n 240)"
+    },
+    {
+     "datum": "2026-12-11",
+     "geprueft": "2026-12-11",
+     "log": "candump-2026-12-11_140559",
+     "kaltstart": false,
+     "n": 1353,
+     "ergebnis": "Vorwaerts 100,00 % (Frame davor, Kuehlmittel beim Start 14 C); dazu 142610 Vorwaerts 100,00 % (n 1329), 1985=7 -> 165=6 & Bit24 9/9"
+    }
+   ]
+  },
+  {
+   "id": "H-B-12",
+   "datum": "2026-12-11",
+   "stand": "bestaetigt",
+   "klasse": 2,
+   "aussage": "0x0FD Byte0 Bit3 (3|1) = Hochschaltempfehlung, Byte0 Bit4 (4|1, bisher unbelegt) = Rueckschaltempfehlung, MT_Gear_Recommend (13|3) = empfohlener Gang (0 = keine Empfehlung) bitgleich mit Mode-01 PID 0x65 (DID 0xF465) Byte1 oberes Nibble. Loest H-B-10 ab",
+   "pruefung": {
+    "typ": "kampagne",
+    "vorhersage": "in jedem neuen Log mit >= 100 F465-Antworten und Grundrate (Nibble != 0) >= 3 %: MT_Gear_Recommend (Frame davor) == Nibble in >= 99 %; Nibble > MT_Gear_Actual -> (Bit3,Bit4) = (1,0) in >= 98 %; Nibble < MT_Gear_Actual (sofern >= 5 Abtastungen) -> (0,1) in >= 95 %. Ohne DID, alle 0x0FD-Frames ausser der Initphase nach Zuendung EIN: Bit3 = 1 nur bei Empfehlung > Ist-Gang, Bit4 = 1 nur bei Empfehlung < Ist-Gang"
+   },
+   "beleg": "Hergeleitet 11.12. aus einer Episode in candump-2026-12-11_140559 (t 243,8-245,7 s, 6. Gang, ~1000/min, 39 km/h: Empfehlung 5, Fahrer schaltet in den 5.). Gegenprobe an allen 13 Logs mit F465 vom 02.-11.12. (n 32268): Empfehlung == Nibble 99,74-100 % je Log; hoch -> (1,0) in 5087/5099; runter -> (0,1) in 53/53; keine -> (0,0) in 27094/27116. Ohne das Herleitungslog bleiben fuer 'runter' 48/48 an drei Tagen (07.12. 4, 08.12. 32, 10.12. 12). Alle 0x0FD-Frames der 33 Dezember-Logs: (1,0) nur bei Empfehlung > Ist-Gang, (0,1) nur bei < (einzige Ausnahme 25 Frames in 145918, 0,5 s mit Empfehlung 2 und MT_Gear_Actual 0 = kein Gang erkannt), (1,1) nur bei Empfehlung == Ist-Gang, ~100-370 Frames je Log, Initwerte 7/7 in den ersten ~5-8 s des Logs (an 3 Logs geprueft). Holdout nach Regel 1 (Logs, die nicht zur Herleitung dienten) damit an >= 3 Tagen inkl. Kaltstart erfuellt; die Nibble-2-Episoden vom 10.12. waren als Restbefund allerdings vorher bekannt. Bestaetigung wartet auf das Ja des Nutzers. | 11.12.: vom Nutzer bestaetigt. DBC: ShiftRecommendActive umbenannt in ShiftUp_Recommend (0x0FD 3|1), neu ShiftDown_Recommend (4|1), Kommentar an MT_Gear_Recommend (13|3)."
   }
  ],
  "verworfen": [

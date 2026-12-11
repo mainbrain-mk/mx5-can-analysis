@@ -44,5 +44,14 @@
     "F818",
     "F819"
   ],
-  "_rotation_exclude": "24.11.: Kennungen, Unterstuetzungsmasken, feste Angaben, schon vom Poller abgefragte Werte und DTC-Zaehler; Rest 203-38 = 165 DIDs in Gruppen zu 8 (~1,6 Hz je DID bei ~13/s). Weitere Ausmusterung nach dem ersten Umlauf aus candidates_latest.json (konstante_dids)."
+  "_rotation_exclude": "24.11.: Kennungen, Unterstuetzungsmasken, feste Angaben, schon vom Poller abgefragte Werte und DTC-Zaehler; Rest 203-38 = 165 DIDs in Gruppen zu 8 (~1,6 Hz je DID bei ~13/s). Weitere Ausmusterung nach dem ersten Umlauf aus candidates_latest.json (konstante_dids).",
+  "hotlist": [
+    "F443",
+    "F465",
+    "1985",
+    "F462",
+    "F4A6",
+    "F4A4"
+  ],
+  "_hotlist": "07.12. (Nutzer-Ja zu Stufe 3): Anker der offenen Hypothesen. F443 H-B-05, F465 H-B-10, 1985 H-B-09, F462 H-B-08, F4A6 H-P0-02, F4A4 H-P0-01 (+ Gegenkontrolle H-B-01). ~13/s auf 6 DIDs = ~2 Hz je DID. Rotation (Stufe 2) pausiert; ihr Stand in state.json bleibt erhalten. | 11.12. (Nutzer-Ja): zurueck auf Stufe 2, Rotation laeuft ab Gruppe 2 auf ras5 weiter; H-B-05/-11/-12 und H-P0-02 bestaetigt, Hotlist in Stufe 2 unbenutzt."
 }

@@ -304,3 +304,64 @@ sudo systemctl daemon-reload && sudo systemctl start gps-logger.service
 findmnt -no OPTIONS /media/root-ro
 ```
 Rohdaten: `canlogs/gps-*.nmea`, Zustand fürs Dash: `/tmp/mx5_gps_status.json`, Meldungen: `journalctl -u gps-logger`.
+
+## ras5: Nachfolger von car im Auto (seit 2026-12-10)
+
+Pi 4B Rev 1.5 mit **0,9 GB RAM** (car: 1,8 GB), Hostname `ras5`, `pi@ras5.local`, Raspberry Pi OS Bookworm
+arm64 Desktop vom 10.12.2026. Läuft nur Dash + CAN-Logging (inkl. TPMS/PCM aus `session_logger.py`) und seit 10.12. abends Handy-GPS,
+**ohne** Plugins und BBQ. Aufgesetzt nach diesem Dokument mit car als Vorlage:
+- `firstrun.sh` auf der Boot-Partition (Hostname, SSH nur per Schlüssel `id_ed25519`, Nutzer `pi`;
+  Konsolen-Passwort nur lokal in `~/.ssh/ras5_pi_passwort` des Laptops).
+- Pakete `can-utils i2c-tools git python3-venv python3-dev zenity`; venv = `pip freeze` von car (10.12.).
+- `config.txt`/`cmdline.txt` wie car (I2C, DS3231, `camera_auto_detect=0`, Regdom DE), Originale als `*.orig-2026-12-10`.
+- Units, udev, `/usr/local/bin`-Skripte, labwc-Autostart, Kivy-Config und Bootzeit-Abschaltungen wie oben.
+- Deploy-Remote `ras5` (`pi@ras5.local:/home/pi/canlogs/repo`), der pre-push-Hook gilt auch dafür.
+- Getestet 10.12. per vcan0-Replay: Backend ~1500 Frames/s, Dash 2 zeigt Werte, Backend+Dash ~47 % eines Kerns, 60 °C.
+
+Handy-GPS (10.12.): OnePlus gekoppelt über ein 5-min-Fenster (`bt-agent -c NoInputNoOutput` aus `bluez-tools` als
+`systemd-run`-Einheit, `discoverable`/`pairable` danach wieder aus), `trust`, dann `gps-logger` wie im Abschnitt
+Handy-GPS. Ohne overlayroot entfällt das Kopieren nach `/var/lib/bluetooth` der Basisschicht – **beim Einschalten von
+overlayroot ist die Kopplung schon in der Basis**. car und ras5 loggen dasselbe Handy: das SPP hat nur einen Client,
+wer zuerst verbindet, gewinnt (10.12.: ras5, car bekam `Connection refused`).
+
+DS3231-RTC (10.12.): eigenes Modul auf ras5, erster Boot meldete „SET TIME!“; nach NTP `hwclock -w --utc`,
+Statusregister 0x0f = 0x08 (OSF aus), nächster Boot: Kernel „setting system clock to …“. fake-hwclock ist aus.
+
+Gehäuse (10.12.): GeeekPi EP-0194 (7", 1024x600, Touch per USB, Bild per HDMI), keine Doku gefunden. Auf der
+GPIO-Leiste steckt nur die RTC (Pins 1–9). Die Leiste „GND/PWM/EN“ der Gehäuseplatine (Schalter auf „User“) steuert
+das **Display**, nicht die Lüfter (FAN-1/2 laufen fest an 12 V): verdrahtet PWM → Pin 12 (GPIO18), GND → Pin 14,
+EN → Pin 16 (GPIO23). PWM = Hintergrundbeleuchtung **invertiert** (0 % hell, 100 % dunkel), getestet mit
+Hardware-PWM 25 kHz (`dtoverlay pwm pin=18 func=2`, `/sys/class/pwm/pwmchip0/pwm0`); EN schaltet das Display,
+mit EN=high war es an. **Kabel am 10.12. wieder entfernt** (Gehäuse ging damit nicht zu). Ohne Kabel
+gehört der Schalter vermutlich auf „Default“, bei „User“ hängen PWM und EN offen. Belegung der Gehäuse-Leiste für später:
+
+| Gehäuse-Leiste | Funktion | Pi-Pin (Test 10.12.) |
+|---|---|---|
+| GND | Masse | 14 |
+| PWM | Hintergrundbeleuchtung, invertiert (0 % = hell, 100 % = dunkel), 25 kHz getestet | 12 (GPIO18, PWM0) |
+| EN | Display an/aus | 16 (GPIO23) |
+
+**Ausschalter am Display (11.12.):** neben dem Einstellknopf sitzt ein Ausschalter, der auch den Pi hart vom Strom trennt
+(am 11.12. im Auto versehentlich gedrückt: Neustart, Log abgeschnitten).
+
+**Schreibschutz + Datenpartition (seit 10.12.2026 abends):** statt eines Sticks eine eigene Partition auf der SD.
+`ras5-split-sd.sh` (dieser Ordner, am Laptop mit sudo, Karte im Leser) prüfte die Karte mit `f3probe`
+(nicht-destruktiv: echt), verkleinerte `rootfs` (p2) auf 32 GiB und legte p3 = Rest (86,7 GiB, ext4, Label `canlogs`,
+`-i 65536`, ohne Lazy-Init) an. Danach am Pi `canlogs-sd` per `rsync -aHAX` nach p3 (mit `diff -rq` gegengeprüft), in
+der fstab die Bind-Zeile durch `UUID=0f33eb2e-…  /home/pi/canlogs  ext4  defaults,noatime,nofail  0  2` ersetzt
+(vorher: `/etc/fstab.vor-p3-2026-12-10`), dann `overlayroot` (Paket) und `overlayroot=tmpfs:recurse=0` vorn in
+`cmdline.txt`. Geprüft nach Neustart: `/` = overlay, `/media/root-ro` = p2 `ro`, `/home/pi/canlogs` = p3 `rw`,
+Dash/Backend/GPS-Logger laufen, keine failed units. **Ab jetzt Systemänderungen nur per `overlayroot-chroot`**
+(siehe oben). `/home/pi/canlogs-sd` liegt noch als Altkopie in der Basis (293 MB), kann weg.
+WLAN (10.12.): war per rfkill gesperrt (frisches Pi OS ohne Ländereinstellung, NM `WirelessEnabled=false`).
+Live `nmcli radio wifi on`, in der Basis `/var/lib/systemd/rfkill/platform-fe300000.mmcnr:wlan` = 0 und
+`WirelessEnabled=true` (per `overlayroot-chroot`). Profil `wireless` (SSID `wireless`, `psk-flags 0`): Nutzer tippte das
+Passwort ohne Tastatur am Pi über `ssh -t pi@ras5.local 'sudo nmcli --ask dev wifi connect wireless name wireless ifname wlan0'`,
+danach die Datei `/etc/NetworkManager/system-connections/wireless.nmconnection` per `sudo cat … | sudo overlayroot-chroot sh -c
+"cat > …; chmod 600 …"` in die Basis (mit `cmp` geprüft, Inhalt nie ausgegeben). Nach Neustart verbindet `wireless` von selbst.
+Gotcha: `pkill -f <muster>` per `ssh '…'` trifft die eigene Sitzung, wenn das Muster in deren Befehlszeile steht –
+`[r]espawn.sh`-Schreibweise oder Skriptdatei nehmen.
+
+**Offen, bevor ras5 car im Auto ersetzt:**
+1. Fahrtzustand von car übernehmen: `fuel_ledger.jsonl` (11.12. erledigt: car-Tankbuch + ras5-Einträge), `fuel_state.json` (11.12. gleicher Stand wie car), `pcm_campaign/` (11.12. erledigt).
+2. Pipeline/Deploy-Ziele: 11.12. erledigt, `run_daily_pipeline.py` `PI_HOST = pi@ras5.local`, Deploy per Remote `ras5`.

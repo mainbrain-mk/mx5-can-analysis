@@ -18,6 +18,12 @@ nicht in `main`). Neu: **Dash 2** (`dash2_gui.py`, skaliert mit der Fenstergrö�
 `echo 1 > canlogs/dash_version` + Neustart. Tests auf dem Pi grün (Dash 1 47/47, Dash 2 inkl. Dash-1-Tests).
 Dash-Plugins: zusätzlich eines ohne Knopf, das sich selbst zeigt (eigenes Repo, nicht hier dokumentiert).
 
+**Nachtrag 2026-12-11 (Pipeline):** Die Tagespipeline holt seit 11.12. abends von **ras5** (`PI_HOST = pi@ras5.local`), nicht mehr von car. Tankbuch auf ras5 = car-Tankbuch (439 Zeilen) + 3 ras5-Einträge; Schreibtisch-GPS vom 10.12. nach `canlogs/archiv/ras5-vor-auto-2026-12-11/`.
+
+**Nachtrag 2026-12-11 (ras5):** auf **ras5** `deployed` = `d37d6de`, PCM-Kampagne **Stufe 2** (Rotation) nach Freigabe des Nutzers. Kampagnenstand von car kopiert (Sweep fertig, Gruppe 2, 626 s), alter ras5-Stand in `canlogs/pcm_campaign/vor-car-stand-2026-12-11/`. car steht weiter auf `c7f4ab1`/Stufe 3; die Stände laufen ab jetzt auseinander, es gilt der von ras5. Kein Neustart nötig (kein `can0`, kein Poller).
+
+**Nachtrag 2026-12-07:** `deployed` = `c7f4ab1` (Branch `pcm-stufe3-2026-12-07`, PR #74, noch nicht in `main`), Fast-Forward von `a5f7789`. PCM-Kampagne **Stufe 3** (Hotlist F443/F465/1985/F462/F4A6/F4A4) nach Freigabe des Nutzers; Rotation pausiert (Stand Gruppe 2 bleibt in `state.json`). Sonst nur DBC-Kommentar und Doku. Kein Neustart nötig: Auto stand (kein `can0`, kein Poller), der `tpms_poller` liest die Konfiguration beim nächsten Start.
+
 **Nachtrag 2026-11-22 (spät):** `deployed` = `a58710b`, PCM-Kampagne **Stufe 1** (voller Mode-22-DID-Sweep) nach
 Freigabe des Nutzers; setzt am Pilotstand an (erste Anfrage DID 0x0300, Block 0x13 erledigt). Erwartet ~80 min
 Motorlauf über die nächsten Fahrten. Sonst unverändert gegenüber `0cce4fe`.
@@ -51,7 +57,7 @@ am Display geprüft (Ganganzeige navy bei getretener Kupplung).
 
 ## Hardware
 
-Pi 4B Rev 1.5 (1,8 GB RAM), Hostname `car`, `pi@192.168.0.247`, Kernel 6.12.115 (seit 06.11.). DS3231-RTC seit 28.09.
+Nachfolger `ras5` (Pi 4B, 0,9 GB) seit 10.12. eingerichtet, noch nicht im Auto, siehe SETUP.md. Pi 4B Rev 1.5 (1,8 GB RAM), Hostname `car`, `pi@192.168.0.247`, Kernel 6.12.115 (seit 06.11.). DS3231-RTC seit 28.09.
 CANable 2.0 an `can0`, steckt nur im Auto. SD-Karte 64 GB mit overlayroot, also ro und mit RAM-Overlay.
 `/home/pi/canlogs` liegt seit 10.10. auf einem SanDisk Ultra Flair 128 GB (ext4, Label `canlogs`) im blauen
 USB-3-Port, `write()` max. 0,02 s. Der alte USB-2.0-Werbestick hing beim Schreiben bis 3 s, er ist als Backup
