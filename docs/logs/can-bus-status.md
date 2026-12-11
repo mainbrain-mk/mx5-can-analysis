@@ -7703,6 +7703,171 @@ F443/F465/1985/F462/F4A6/F4A4 im Kreis. Die Rotation pausiert, ihr Stand (Gruppe
 0x4DA/0x4FE/0x4D4/0x42B/0x21F kommen in der Zeit keine neuen DID-Daten dazu. Zurück auf Stufe 2, sobald die
 Hotlist-Hypothesen entschieden sind (frühestens nach 3 Fahrtagen inkl. Kaltstart).
 
+## PCM-Bits Tageslauf 08.12.2026 (erste Stufe-3-Fahrten, Hotlist)
+
+Vier neue Logs: 082627 (42 min Motor, **Kaltstart** Kühlmittel 5 °C), 142822 (63 min, Start 30 °C), 161218 (3 min),
+162647 (3 min, Rangieren mit Rückwärtsgang). Gesundheit sauber (Poller 99,99–100 %, Lambda/Klopfen 41,0–42,3/s,
+Kampagne 77 861 Anfragen, 0 NRC), keine `pcm_campaign_*`-Warnung, keine Verletzung im Pipeline-Check (35 geprüft).
+Hotlist läuft wie geplant: jede der 6 DIDs 4800× in 082627 (~1,9 Hz). Prüfskript im Scratch (`hot.py`/`dig.py`,
+Frame davor wie `hold.py`, Antworten aus `results/pcm_campaign/responses/`).
+
+**Holdout:**
+- **H-B-05** (0x4FA Bit30 = W(F443) ≥ 128): 082627 **99,02 %** (Kaltstart, n 4800, Grundrate 0,092, P(1|W<102) 0,001,
+  P(1|W≥141) 0,979), 142822 **99,10 %**, 161218 **98,83 %**; 162647 nur informativ (Grundrate 0,049 < 5 %). → **Tag 3/3**
+  (Kaltstarts 07.12. und 08.12.). Regel 1 formal erfüllt, Bestätigung wartet auf das Ja des Nutzers.
+- **H-P0-02** (F4A6/10 = Kilometerstand): alle 4 Logs |floor−ODO| ≤ 1 in 100 %, Differenz −0,10…+0,90 km, monoton.
+  → **Tag 3/3** inkl. Kaltstart, wartet auf das Ja.
+- **H-B-10** (0x0FD Bit3 = F465-Nibble ≠ 0): 99,21 % (Kaltstart) / 99,88 % / 100 % (162647); 161218 nicht gezählt
+  (Grundrate 1,6 %). → **Tag 1/3** inkl. Kaltstart. Die Bit6-Deutung (H-B-07) liegt heute bei 94,5–98,4 %.
+- **H-B-09 verletzt** in 162647: **89,34 %** (n 347). Ursache ist kein Logfehler. 0x1985 Byte0 nimmt auch **7** an, und
+  zwar genau im Rückwärtsgang (0x165 Bit24 = 1 in 110/110 Abtastungen über drei Logs). 0x165 39|3 zeigt dann **6**
+  (110/110). Ohne 7 liegt die Gleichheit bei 99,96/99,92/99,68 %; 082627 und 142822 erfüllen die Vorhersage trotz
+  Rückwärtsgang (≥ 99,25 %), 161218 hatte keinen. Der Eintrag bleibt mit Befund stehen, neu **H-B-11** (Vorwärtsgänge gleich, 7 = Rückwärts ↔
+  0x165 zeigt 6 + Bit24), Holdout ab den Logs nach dem 08.12.
+- **H-B-08**: P(1|Moment 0 %) wieder > 0,10 (0,13–0,37), sonst erfüllt. Bestätigt das verzögerte Abfallen vom 02.12.,
+  bleibt Kandidat ohne eigenen Schubabschalt-Anker.
+- **H-P0-01**: Gang == MT_Gear_Actual 98,7/98,9/100/85,9 % (162647 Rangieren). Bleibt Kandidat ohne Quote.
+- **H-B-01** (bestätigt) Gegenkontrolle: mit Frame davor nur 84,7–94,2 %, mit davor/danach (wie in der Vorhersage)
+  97,9/98,4/99,1 %. Fast alle Abweichungen liegen bei F4A4-Gang 0 (ausgekuppelt, Übersetzung = Drehzahl/v, ändert sich
+  schnell), mit Gang > 0 99,4–99,8 % schon mit Frame davor. Die Hotlist tastet mehr im Leerlauf ab als die Rotation,
+  daher die niedrigere Quote. Kein Widerspruch.
+
+**Nicht geprüft:** neue Einträge der Kandidatenliste (65, davon 39 exakt, über 190 Logs; 07.12.: 72/47), 0x036C/0x0378
+(weiter vorgemerkt).
+
+**Belegt/verworfen:** nichts endgültig. DBC und `status/can-open-fields.md` bleiben unverändert, bis der Nutzer H-B-05
+bzw. H-P0-02 bestätigt.
+
+### Nachtrag 09.12.: H-B-05 und H-P0-02 bestätigt (Nutzer-Ja)
+
+Auf die Rückfragen im Tageslauf 08.12. hat der Nutzer beide bestätigt.
+- **H-B-05:** 0x4FA Bit30 = absolute Last (Mode-01 PID 0x43) ≥ ~50 %. Holdout 06.12. (97,53 %), 07.12. (Kaltstart,
+  99,77 %), 08.12. (Kaltstart, 98,83–99,10 %). Register → „bestaetigt“, Klasse 2, 1 Bit. DBC: neues Signal
+  `HighLoad_4FA` (30|1) mit Kommentar, keine Überlappung (lädt mit cantools, Testframe dekodiert richtig).
+  Schwelle/Hysterese (120–128) bleibt als Restfrage im Kommentar.
+- **H-P0-02:** Mode-01 PID 0xA6 = Kilometerstand in 0,1 km. Holdout 02.12./07.12./08.12. inkl. Kaltstarts. Register →
+  „bestaetigt“. Das ist eine Diagnose-PID und kein Broadcast-Bit, deshalb gibt es keine DBC-Änderung.
+- `status/can-open-fields.md` ist nachgeführt. Bestätigt sind jetzt 48 Bits der Klasse 1 und 2 der Klasse 2 (H-A2-07,
+  H-B-05). Auf der Hotlist bleibt F4A6 ohne offene Hypothese; beim nächsten Umbau der Hotlist kann sie raus (kein Deploy
+  ohne Freigabe). Nicht committet, nicht deployt.
+
+## Tageskilometerzähler: Suche auf 0,1 km, Zehntel-km auf 0x40A gefunden (2026-12-09)
+
+Anlass: Der Nutzer fragt nach dem Tageskilometerzähler, den das Display auf 100 m genau zeigt (z. B. 107,3 km). Am 26.09.
+war er nicht gefunden worden, damals aber ohne Vergleichswert auf 0,1 km. Den gibt es jetzt mit Mode-01 PID 0xA6 (H-P0-02,
+bestätigt 09.12.).
+
+**Suche** (Scratch `tripsearch.py`, Log 142822, 45,4 km): alle IDs und zusätzlich jede Multiplex-Seite (Byte0 bzw.
+Byte0–1, wenn ≤ 32 Werte), 1-Hz-Raster, jedes Bitfenster 6–32 Bit in beiden Byte-Reihenfolgen. Überläufe werden
+herausgerechnet, steigend oder fallend, ≥ 99 % der Änderungen in einer Richtung, r gegen die Strecke aus 0xA6 > 0,9995.
+Treffer gab es nur in **0x40A Seite C001** (Kilometerstand) und **0x3D1** (Restkilometer bis Service, bekannt). Kein
+eigenes Trip-Feld, auch kein überlaufender Wegzähler.
+
+**Neu:** Die Treffer auf 0x40A reichten über das bekannte `C001_ODO` (Bytes 2–5) hinaus nach Byte6. Dessen **High-Nibble
+ist die Zehntelstelle** (0…9, beim km-Sprung zurück auf 0, Low-Nibble immer 0). Byte7 hat damit nichts zu tun, es
+läuft langsam von 57 auf 45. ODO·10 + Nibble == F4A6 bitgleich in 99,27/99,38/100,00/99,14 % (Frame davor/danach;
+082627/142822/161218/162647, n 4799/7573/257/347), immer steigend. DBC: neues Signal `C001_ODO_Tenths`
+(m49153, 55|4, Skala 0,1 km), lädt mit cantools, das letzte Frame vom 08.12. dekodiert zu 174705,0 km.
+
+**Trip-Reset:** Der Durchschnittsverbrauch 0x4F3 springt beim Zurücksetzen auf 0xFFFE (bekannt seit dem Tanktest
+26.09.). Über alle Logs seit 01.10. gab es 8 Resets, jeder in der ersten Minute nach dem Tanken (z. B. 28.11. 22:33:52
+bei 174 034,0 km, 07.12. 08:52:08 bei 174 581,9 km; Tankbuch-Einträge `refuel` 22:33:01 bzw. 08:51:14). Ob dabei auch
+der Trip zurückgesetzt wird (von Hand oder per Fahrzeugeinstellung), zeigt der Bus nicht. **Prüfbare Vorhersage:** Wird
+der Trip beim Tanken genullt und ist das Auto seit dem 08.12. 16:30 nicht gefahren, zeigt das Display
+174 705,0 − 174 581,9 = **123,1 km**. Bestätigung durch einen Blick des Nutzers aufs Display steht aus.
+
+**Nachtrag 09.12. (Nutzer):** Der Tageskilometerzähler fällt beim Reset auf 0. Der Reset von Trip und Durchschnittsverbrauch
+ist also ein gemeinsamer Vorgang, und 0x4F3 = 0xFFFE markiert den Trip-Nullpunkt. Damit gilt:
+**Trip = (C001_ODO + C001_ODO_Tenths) − Stand beim letzten 0x4F3-Reset**, auf 0,1 km (Rundung des Kombiinstruments ±0,1 km
+nicht geprüft). Offen bleibt der direkte Abgleich mit dem Display (Vorhersage 123,1 km für den Stand 08.12. 16:30).
+
+### Nachtrag 09.12.: 0x40A Seite C001 Byte7 = Außentemperatur; AmbientTemp (0x420) läuft unter 0 °C über
+
+Auf die Frage des Nutzers nach den übrigen Bytes von 0x40A/C001: Byte0–1 sind der Multiplexer (0xC001), Byte2–5 sind
+`C001_ODO` (km), das Byte6-High-Nibble ist `C001_ODO_Tenths` und das Byte6-Low-Nibble ist immer 0. **Byte7** lief am
+07./08.12. mit der Außentemperatur mit (r +0,84…+0,99 gegen AmbientTemp). Exakt gilt: **B7 − 40 == floor(AmbientTemp 0x420)
+in 100 %** (081733, 150117, 082627, 142822; n 11 391). 255 steht in den ersten Frames nach Zündung EIN für „noch kein
+Wert“. DBC: neues Signal `C001_AmbientTemp` (63|8, Offset −40, 1 °C).
+
+**Nebenbefund, Fehler in der DBC:** Seit November war Byte7 bis −5 °C kalt (30.11. 080808, 28.11. −4 °C). In denselben
+Frames zeigt `AmbientTemp` (0x420 63|8, unsigned, 0,25 °C) 59,5…61,25 °C. Gelesen als **signed** ergibt das
+−4,5…−2,75 °C, und floor passt dann wieder zu Byte7. Das Feld ist also vorzeichenbehaftet. Betroffen ist im Datalake
+`AmbientTemp_CAN`, das nur `grip_circle_by_tire.py` als Median je Log berichtet. Die Luftdichte-Korrektur rechnet nicht
+damit. Nicht korrigiert, der Vorschlag geht an den Nutzer: 0x420 AmbientTemp auf `@0-` umstellen. Dann ist zu prüfen, ob
+der Sentinel 0,0 in `CAN_SENTINELS` echte 0-°C-Werte verwirft, und der Datalake ist neu zu bauen.
+
+### Nachtrag 09.12.: AmbientTemp (0x420) auf signed korrigiert (Nutzer-Ja)
+
+- DBC: `AmbientTemp` 63|8@0**-** (0,25 °C), Bereich −32…+31,75 °C, Kommentar ergänzt. Rohwert 238 → −4,5 °C (vorher 59,5).
+- Betroffen waren nur 14 Logs mit Rohwert ≥ 128 (23.11.–06.12.): 081407, 075954, 072029, 152421, 162628, 164821, 172326,
+  222117, 223258, 080808, 114353, 142622, 143537, 145455. In allen zeigt 0x40A/C001 Byte7 −5…0 °C. Kein Log davor hatte
+  einen Rohwert ≥ 128 (die Sommerwerte lagen alle unter 32 °C), ältere Daten ändern sich also nicht.
+- Die 14 Logs sind mit `can_log_parser.py` neu dekodiert (nacheinander, `run_capped.sh`, 12 GB), danach `build_datalake.py`
+  inkrementell gelaufen. Kontrolle: `AmbientTemp_CAN` liegt über alle Logs bei −4,5…+28,5 °C (vorher bis 63,75), z. B. 30.11.
+  080808 −4,5…+1,25 °C, 28.11. 222117 −3,25…−3,0 °C. `test_build_datalake.py`: 16 Tests bestanden.
+- Der Sentinel `AmbientTemp: 0.0` (Init-Rohwert 0) bleibt. Er verwirft damit auch echte Messungen von genau 0,00 °C,
+  die Nachbarwerte ±0,25 °C bleiben erhalten (Kommentar in `build_datalake.py`).
+- **Grenze:** Über 32 °C würde 0x420 jetzt negativ dekodiert. Ob das Steuergerät dort wirklich überläuft oder anders
+  kodiert, zeigt erst ein heißer Sommertag, Gegenprobe dann `C001_AmbientTemp`. Die Pi-Seite nutzt `AmbientTemp` nicht,
+  der Kraftkreis-Bericht übernimmt die korrigierten Werte beim nächsten Lauf. Nicht committet, nicht deployt.
+
+## PCM-Bits Tageslauf 09.12.2026 (Hotlist, Tag 2)
+
+Zwei neue Logs: 145503 (16 min Motor, **Kaltstart** Kühlmittel 4 °C) und 151659 (18 min, warm, mit Beifahrer und
+Rückwärtsgang). Gesundheit sauber (Poller 100,00 %, Lambda/Klopfen 41,3–41,6/s, Kampagne 24 473 Anfragen, alle positiv,
+0 Fehler), keine `pcm_campaign_*`-Warnung, keine Verletzung im Pipeline-Check (34 geprüft). Jede Hotlist-DID ~1900–2170×.
+Prüfskript im Scratch (`hot.py`, Frame davor; Antworten aus `results/pcm_campaign/responses/`).
+
+**Holdout:**
+- **H-B-10** (0x0FD Bit3 = F465-Nibble ≠ 0): 145503 **99,79 %** (Kaltstart, n 1908, Grundrate 0,292), 151659 **99,86 %**
+  (n 2171). Nibble 0 → Bit3 1 nur 2/1351 bzw. 3/1840. → **Tag 2/3** (08.12. und 09.12., beide mit Kaltstart).
+- **H-B-11** (0x165 39|3 = 0x1985 B0 vorwärts, 7 = Rückwärts → 6 + Bit24): vorwärts 99,95/99,86 %, mit Frame danach je
+  100 %; Rückwärtsteil in 151659: 1985 = 7 in 34 Abtastungen, davon 34/34 mit 0x165 = 6 und Bit24 = 1. → **Tag 1/3** inkl. Kaltstart.
+- **H-B-08**: P(1|Moment 0 %) wieder 0,166/0,188 (> 0,10), sonst erfüllt. Gleiches Muster wie 02./08.12., bleibt Kandidat.
+- **H-P0-01**: Gang == MT_Gear_Actual 99,57 % (145503) / 97,70 % (151659, Rangieren rückwärts). Bleibt Kandidat ohne Quote.
+- Gegenkontrollen bestätigter Einträge ohne Widerspruch: H-B-05 99,21/99,12 % (P(1|W<102) 0,000, P(1|W≥141) 1,000/0,977),
+  H-B-01 98,95/98,34 % (Gang > 0 je 99,94 %), C001_ODO·10 + Zehntel == F4A6 99,21/99,03 %.
+
+**Nicht geprüft:** Kandidatenliste (65, davon 39 exakt, unverändert seit 08.12.), 0x036C/0x0378 (weiter vorgemerkt).
+
+**Belegt/verworfen:** nichts. DBC und `status/can-open-fields.md` bleiben unverändert. Nicht committet, nicht deployt.
+
+## PCM-Bits Tageslauf 10.12.2026 (Hotlist, Tag 3)
+
+Drei neue Logs: 081852 (34 min Motor, **Kaltstart** Kühlmittel 7 °C), 162849 (47 min, Kühlmittel 25 °C) und 172454 (3 min,
+warm). Gesundheit sauber (Poller 100,00 %, Lambda/Klopfen 41,4–41,8/s, Kampagne 58 190 Anfragen, alle positiv, 0 Fehler),
+keine `pcm_campaign_*`-Warnung, keine Verletzung im Pipeline-Check (35 geprüft). Prüfskript wie 09.12. (Scratch `hot.py`,
+Frame davor; jetzt mit Überspringen abgeschnittener candump-Zeilen, 081852 und 172454 haben je eine).
+
+**Holdout:**
+- **H-B-10** (0x0FD Bit3 = F465-Nibble ≠ 0): 081852 **99,72 %** (Kaltstart, n 3901, Grundrate 0,067), 162849 **99,86 %**
+  (n 5553), 172454 **100 %** (n 244). → **Tag 3/3** (08./09./10.12., jeweils mit Kaltstart). Regel 1 formal erfüllt,
+  Bestätigung wartet auf das Ja des Nutzers. **Restbefund:** Nibble 2 → Bit3 0 in 8/31 bzw. 5/74, jeweils als
+  zusammenhängende Episode von ~3 s (081852 t 1950–1953 s, 162849 t 591–593 s) bei 14–26 km/h mit Kupplung und
+  Gangwechsel; der Frame danach ändert daran nichts. Ursache offen, kein Verstoß (Quote ≥ 98 %).
+- **H-B-11** (0x165 39|3 = 0x1985 B0 vorwärts, 7 = Rückwärts → 6 + Bit24): vorwärts 99,97/99,93/100 %, mit Frame danach
+  je 100 %; Rückwärtsteil 081852 54/54 (162849 3/3, 172454 4/4 informativ). → **Tag 2/3** inkl. Kaltstart.
+- **H-B-08**: P(1|Moment 0 %) wieder 0,15/0,19/0,37 (> 0,10), P(1|M ≥ 6 %) 0,988–0,990, Bit24 = NOT Bit39 100 %. Gleiches
+  Muster wie bisher, bleibt Kandidat.
+- **H-P0-01**: Gang == MT_Gear_Actual 97,89/98,85/96,55 %. Bleibt Kandidat ohne Quote.
+- Gegenkontrollen bestätigter Einträge ohne Widerspruch: H-B-05 99,10/98,85/99,59 %, H-B-01 98,38/98,29/96,33 %
+  (Gang > 0 100,00/99,97/99,51 %), C001_ODO·10 + Zehntel == F4A6 99,15/99,05/100 %.
+
+**Nicht geprüft:** Kandidatenliste (65, davon 39 exakt, über 195 Logs, unverändert), 0x036C/0x0378 (weiter vorgemerkt).
+
+**Belegt/verworfen:** nichts. DBC und `status/can-open-fields.md` bleiben unverändert, bis der Nutzer H-B-10 bestätigt.
+Nicht committet, nicht deployt.
+
+### Nachtrag 10.12.: H-B-10 bestätigt (Nutzer-Ja)
+
+Auf die Rückfrage im Tageslauf 10.12. hat der Nutzer H-B-10 bestätigt: **0x0FD Bit3 = Schaltempfehlung aktiv**
+(Mode-01 PID 0x65 Byte1 oberes Nibble ≠ 0). Holdout 08.12./09.12./10.12., jeweils mit Kaltstart (082627, 145503, 081852).
+Register → „bestaetigt“, Klasse 2, 1 Bit; H-B-07 (Bit6-Deutung) als abgelöst vermerkt. DBC: neues Signal
+`ShiftRecommendActive` (0x0FD 3|1) mit Kommentar inkl. der offenen Nibble-2-Episoden, keine Überlappung (lädt mit
+cantools, Testframe 0x08 → 1, Nullframe → 0). `status/can-open-fields.md` nachgeführt: bestätigt sind jetzt 48 Bits der
+Klasse 1 und 3 der Klasse 2 (H-A2-07, H-B-05, H-B-10). Datalake nicht neu gebaut (neues Signal erscheint ab der nächsten
+Dekodierung). Nicht committet, nicht deployt.
+
 ## ras5 als Nachfolger von car aufgesetzt (2026-12-10)
 
 Neuer Pi 4B (Rev 1.5, 0,9 GB RAM) kommt fest ins Auto und übernimmt Dash + CAN-Logging (Nutzer: ohne Plugins,
@@ -7752,3 +7917,100 @@ Basis `ro`, Overlay im RAM (512 MB frei), canlogs `rw` auf p3, Dash und Backend 
 WLAN war per rfkill soft-blockiert (Pi OS ohne WLAN-Land), Scan meldete „unavailable“. Live entsperrt und den Zustand
 in der overlayroot-Basis festgeschrieben; Profil `wireless` vom Nutzer per SSH mit `nmcli --ask` angelegt (Passwort am
 Laptop getippt), Profildatei in die Basis kopiert. Nach Neustart: `wireless` aktiv auf wlan0 (192.168.0.85), Basis `ro`.
+
+## PCM-Bits Tageslauf 11.12.2026 (Hotlist, Tag 4): 0x0FD Bit3/Bit4 = hoch-/runterschalten
+
+Zwei neue Logs: 140559 (12 min Motor, Kühlmittel 14 °C beim Start) und 142610 (11 min, warm), beide mit Beifahrer. Gesundheit
+sauber (Poller 100,00 %, Lambda/Klopfen 41,2–41,4/s, Kampagne 16 140 Anfragen, alle positiv), keine `pcm_campaign_*`-Warnung,
+34 Hypothesen im Pipeline-Check ohne Verstoß. Der erste Pipeline-Lauf (18:06) starb um 18:15 in Schritt 11 am OOM-Killer
+(Prozess 11 GB, RAM und Swap voll); Wiederholung über `run_capped.sh` mit 19 GB ab 19:16 vollständig.
+
+**Neu, H-B-12 (löst H-B-10 ab):** In 140559 (t 243,8–245,7 s) empfiehlt das PCM im 6. Gang bei ~1000/min den 5. Gang
+(F465-Nibble 5). Bit3 bleibt dabei 0, dafür ist **Bit4** 1 und `MT_Gear_Recommend` (0x0FD 13|3) zeigt 5; der Fahrer schaltet
+in den 5. Bit3 ist also nicht „Schaltempfehlung aktiv“, sondern nur „hochschalten“, Bit4 „runterschalten“. Gegenprobe
+(Scratch `shift.py`, Frame davor) über alle 13 Logs mit F465 (02., 07.–11.12., n 32 268):
+
+| Nibble gegen Ist-Gang | Bit3/Bit4 wie erwartet |
+|---|---|
+| höher (hochschalten) | (1,0) in 5087/5099 |
+| niedriger (runterschalten) | (0,1) in 53/53, ohne das Herleitungslog 48/48 an drei Tagen (07./08./10.12.) |
+| 0 (keine Empfehlung) | (0,0) in 27 094/27 116 |
+
+`MT_Gear_Recommend` == Nibble in 99,74–100 % je Log. Auf Busseite, alle 0x0FD-Frames der 33 Dezember-Logs: (1,0) nur bei
+Empfehlung > Ist-Gang, (0,1) nur bei Empfehlung < Ist-Gang (Ausnahme: 25 Frames in 145918 mit Ist-Gang 0), (1,1) nur mit den
+Initwerten 7/7 am Logbeginn (an drei Logs geprüft). Die offenen Nibble-2-Episoden vom 10.12. sind damit erklärt (Rückschaltempfehlung in den 2.).
+H-B-10 → „hypothese“ zurückgestuft: die Quote hielt weiter (99,56/99,85 %), die Deutung war zu weit.
+
+**Holdout:**
+- **H-B-11** (0x165 39|3 = 0x1985 B0, 7 = Rückwärts → 6 + Bit24): vorwärts 100/100 % (n 1353/1329), rückwärts 9/9. → **Tag 3/3**
+  (09./10./11.12., Kaltstarts 09. und 10.12.). Wartet auf das Ja des Nutzers.
+- **H-B-08**: P(1|Moment 0 %) wieder 0,19/0,25 (> 0,10), sonst erfüllt. Bleibt Kandidat.
+- **H-P0-01**: Gang == MT_Gear_Actual 99,19/99,00 %. Bleibt Kandidat ohne Quote.
+- Gegenkontrollen ohne Widerspruch: H-B-05 99,19/99,18 %, H-B-01 97,34/98,88 % (Gang > 0 100 %), ODO+Zehntel == F4A6 98,67/98,95 %.
+
+**Nicht geprüft:** Kandidatenliste (65, davon 39 exakt, 197 Logs, gleiche Einträge wie am 10.12.), 0x036C/0x0378 (weiter vorgemerkt).
+
+DBC unverändert: `ShiftRecommendActive` trägt bis zur Bestätigung von H-B-12 noch den zu weiten Namen. Nicht committet, nicht deployt.
+
+### Nachtrag 11.12.: H-B-11 und H-B-12 bestätigt (Nutzer-Ja)
+
+Register: beide „bestaetigt“, H-B-10 als durch H-B-12 ersetzt auf „verworfen“. DBC:
+- 0x0FD: `ShiftRecommendActive` (3|1) heißt jetzt `ShiftUp_Recommend`, neu `ShiftDown_Recommend` (4|1), Kommentar an
+  `MT_Gear_Recommend` (13|3, empfohlener Gang).
+- 0x165: neu `MT_Gear_PCM` (39|3), Gangnummer 0..6. Im Rückwärtsgang steht dort 6, zusammen mit Bit 24 = 1.
+
+Kontrolle mit cantools (strict, keine Überlappung) an 140559/142610: alle Frames mit `ShiftUp` = 1 haben Empfehlung > Ist-Gang
+(2306/5932), alle mit `ShiftDown` = 1 Empfehlung < Ist-Gang (110/0). Bit 24 = 1 nur zusammen mit `MT_Gear_PCM` = 6 (493 Frames).
+**Bilanz:** bestätigt sind 48 Bits der Klasse 1 und 10 der Klasse 2 (H-A2-07 1, H-B-05 1, H-B-11 3, H-B-12 5).
+Datalake nicht neu gebaut, die neuen Signale erscheinen ab der nächsten Dekodierung. Nicht committet, nicht deployt.
+
+## ras5: erster Einsatz im Auto (2026-12-11, 19:08–19:13, nur Stand)
+
+Drei Logs auf ras5 (`canlogs`, nicht in den Datalake übernommen): 190825 (10 s, Zündung, Motor aus), 190907 (4,8 s, Motor
+läuft), 190946 (163 s, Leerlauf ~790/min, ein Gasstoß auf 1493/min, Kühlmittel 42 → 50 °C). Motorstart laut PID 0x1F um 19:08:44.
+
+**In Ordnung:** CAN-Adapter ~2930 Frames/s, 103 IDs, 0 Busfehler, 0 verworfene Pakete während der Aufzeichnung (4137 „dropped“ nur vor dem
+Start von candump), 0x202 durchgehend 100/s ohne echte Lücke. Poller/Dash wie auf car (Lambda/Speed 0,0 s alt, Öl 31 → 33 °C,
+TPMS beantwortet), Uhr kalt aus der RTC, Tankstand 26,98 l gleich dem Endstand von car (14:37).
+
+**Befunde:**
+- **Drei Kaltstarts:** Vor jedem Log sind Backend, Dash-Dienste und Logger neu gestartet, jedes Log ist hart abgeschnitten. Ausfall 1
+  (19:08:39 → 19:09:07) fällt auf den Motorstart 19:08:44, die Buchse ist beim Anlassen tot (bekannt). **Ausfall 2 (nach 19:09:13,
+  neuer Log 19:09:46) liegt bei durchlaufendem Motor** (PID 0x1F zählt durch) und ist ungeklärt: Stecker/Kabel/Netzteil
+  oder von Hand getrennt. Kein Journal (flüchtig), Unterspannung daher nicht nachweisbar.
+- **Datenverlust am Ende:** candump endet 19:12:29,8, der Pi lief bis mind. 19:12:51, also fehlen ≥ 21 s (Kernel schreibt erst
+  nach bis zu 30 s auf die Karte, `dirty_expire_centisecs` 3000, gleicher Wert wie auf car).
+- **Uhrsprünge** +1,58 s (19:11:55) und −1,41 s (19:12:26) in 190946, netto +0,17 s; vermutlich zwei NTP-Abgleiche über schwaches
+  WLAN (Abstand ~32 s = kürzestes Abfrageintervall), nicht belegt. Protokolliert in `clockjump-*.txt`.
+- **PCM-Kampagne fängt bei null an:** `pcm_campaign/state.json` von car fehlt auf ras5. Trotz Stufe 3 laufen deshalb Inventar (J0) und
+  DID-Sweep (J1) erneut, bis der Sweep fertig ist kommt keine Hotlist/Rotation. Zustand von car übernehmen (SETUP.md, offener Punkt 1).
+- Die Tagespipeline holt nur von car, ras5-Logs kommen noch nicht von selbst an (offener Punkt 2).
+- Kilometerstand 174 835,7 gegen 174 831,8 am Ende des letzten car-Logs (14:37): 3,9 km ohne Aufzeichnung.
+
+**Nachtrag 11.12. (Nutzer):** Ausfall 2 ist geklärt. Neben dem Einstellknopf am Display sitzt ein Ausschalter, den der Nutzer
+um 19:09 versehentlich gedrückt hat. Er trennt auch den Pi vom Strom (Neustart von Backend und Logger, Log hart abgeschnitten).
+Kein Hinweis auf ein Problem mit Kabel oder Netzteil.
+
+### PCM-Kampagne: Stufe 2 läuft auf ras5 weiter (2026-12-11, Nutzer-Ja)
+
+Von car nach ras5 kopiert: `pcm_campaign/state.json` + `.bak` (SHA-256 gleich), `events.log` (car, dahinter die 4 ras5-Zeilen).
+Der angefangene ras5-Stand liegt in `pcm_campaign/vor-car-stand-2026-12-11/`. Konfiguration `stage: 2` (`d37d6de`) per Git auf ras5,
+Laufzeitcode unverändert gegenüber `c7f4ab1`. Selbsttest und `test_tpms_poller` grün. Auf ras5 mit den echten Dateien
+nachgestellt: Job J2, Gruppe 2 (035D, 035F, 0366, 0367, 036C, 0378, 0393, 03A1) bei 626 s, nächste Anfrage DID 0x0366. Echte
+Anfragen stehen aus, sie beginnen mit der nächsten Fahrt. Die Pipeline holt weiter nur von car, Kampagnendaten von ras5
+kommen erst nach der Umstellung dort an.
+
+### Tagespipeline holt von ras5 (2026-12-11, Nutzer-Ja)
+
+`run_daily_pipeline.py`: `PI_HOST` von car auf `pi@ras5.local` (vorher stand dort uncommittet schon `pi@car.local` statt
+der IP). Vorbereitung auf ras5, damit der Abgleich nichts Falsches holt oder überschreibt:
+- **Tankbuch:** Die Pipeline kopiert `fuel_ledger.jsonl` vom Pi über die lokale Datei. Auf ras5 standen nur die 3 Einträge von
+  heute, ohne Abgleich wäre die Tankhistorie (439 Zeilen) lokal verloren gegangen. Jetzt car-Tankbuch (md5 gleich lokal) plus
+  die 3 ras5-Zeilen (alle nach dem letzten car-Eintrag 14:26); die alte ras5-Datei liegt im Archiv.
+- **Schreibtisch-GPS** vom 10.12. (4 Dateien, gekoppelt im Haus) nach `canlogs/archiv/ras5-vor-auto-2026-12-11/` verschoben, die
+  Pipeline sucht nur in `canlogs/` selbst.
+- Die car-Logkopien vom 10.12. auf ras5 gibt es lokal unter gleichem Namen, sie gelten nicht als neu.
+
+Trockenlauf (Dateiliste wie `sync_can_logs_from_pi`, ohne Kopieren): ras5 erreichbar, als neu gelten genau die 3 Logs vom 11.12.
+19:08–19:12 mit ihren clockstate/clockjump/ifstats-Dateien, keine GPS-Datei. Die Uhrsprünge (±1,5 s) liegen unter der
+Korrekturschwelle von 5 s. Pipeline-Änderung nicht committet.

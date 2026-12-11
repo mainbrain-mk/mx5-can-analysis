@@ -341,6 +341,9 @@ gehört der Schalter vermutlich auf „Default“, bei „User“ hängen PWM un
 | PWM | Hintergrundbeleuchtung, invertiert (0 % = hell, 100 % = dunkel), 25 kHz getestet | 12 (GPIO18, PWM0) |
 | EN | Display an/aus | 16 (GPIO23) |
 
+**Ausschalter am Display (11.12.):** neben dem Einstellknopf sitzt ein Ausschalter, der auch den Pi hart vom Strom trennt
+(am 11.12. im Auto versehentlich gedrückt: Neustart, Log abgeschnitten).
+
 **Schreibschutz + Datenpartition (seit 10.12.2026 abends):** statt eines Sticks eine eigene Partition auf der SD.
 `ras5-split-sd.sh` (dieser Ordner, am Laptop mit sudo, Karte im Leser) prüfte die Karte mit `f3probe`
 (nicht-destruktiv: echt), verkleinerte `rootfs` (p2) auf 32 GiB und legte p3 = Rest (86,7 GiB, ext4, Label `canlogs`,
@@ -360,5 +363,5 @@ Gotcha: `pkill -f <muster>` per `ssh '…'` trifft die eigene Sitzung, wenn das 
 `[r]espawn.sh`-Schreibweise oder Skriptdatei nehmen.
 
 **Offen, bevor ras5 car im Auto ersetzt:**
-1. Fahrtzustand von car übernehmen: `fuel_ledger.jsonl`, `fuel_state.json`, `pcm_campaign/`, ggf. `dash_version`.
-2. Pipeline/Deploy-Ziele (`car`/192.168.0.247 in Skripten) auf ras5 umstellen oder ras5 die IP von car geben.
+1. Fahrtzustand von car übernehmen: `fuel_ledger.jsonl` (11.12. erledigt: car-Tankbuch + ras5-Einträge), `fuel_state.json` (11.12. gleicher Stand wie car), `pcm_campaign/` (11.12. erledigt).
+2. Pipeline/Deploy-Ziele: 11.12. erledigt, `run_daily_pipeline.py` `PI_HOST = pi@ras5.local`, Deploy per Remote `ras5`.

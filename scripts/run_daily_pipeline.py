@@ -49,7 +49,7 @@ CAN_GPS_PAIRS_OVERRIDE_PATH = "data/can_gps_pairs.json"
 # CAN-Logs gelten nur im Lauf ihres Downloads als neu - bis zum Lauf-Ende hier vorgemerkt,
 # damit ein Absturz sie nicht still verliert (02.10.: 3 Logs nach Crash nie ausgewertet)
 PENDING_CAN_LOGS_PATH = "data/pending_can_logs.json"
-PI_HOST = "pi@192.168.0.247"
+PI_HOST = "pi@ras5.local"  # seit 11.12.2026 ras5 im Auto (vorher car, 192.168.0.247)
 PI_CANLOGS_DIR = "/home/pi/canlogs"
 GPX_PAIR_TOLERANCE_S = 180
 GPX_TIME_SPEED_RE = re.compile(r"<time>([^<]+)</time><speed>([^<]+)</speed>")
@@ -149,7 +149,7 @@ def rclone_sync_new_logs(errors, ext=".dlg", dest=RAW_DIR):
 
 
 def pi_reachable():
-    """Kurzer SSH-Erreichbarkeitscheck fuer den CAN-Logger-Pi ("car",
+    """Kurzer SSH-Erreichbarkeitscheck fuer den CAN-Logger-Pi (PI_HOST, seit 11.12. ras5,
     passwortlos per Key, siehe docs/logs/can-bus-status.md). False bei jedem
     Fehler (Pi aus/nicht im Netz) - kein Grund, den Lauf abzubrechen."""
     try:
