@@ -8037,3 +8037,36 @@ Nebenbefunde aus dem Log (alle unbestätigt, nichts in der DBC):
 - Laststufen im Wandlerfeld 0x08A 45|8 bei 19:12:03, :11, :13 (152 → 120, → 150, → 119), Kandidat Sitzheizungsstufen.
 
 Die Tastenzuordnung braucht eine Wiederholung des Tests mit gesteckter CANable (fehlt an ras5 seit dem Neustart 20:53).
+
+## PCM-Bits Tageslauf 12.12.2026 (Stufe 2 auf ras5, Tag 1)
+
+Neu: zwei Fahrten auf ras5, 132056 (7 min Motor) und 140129 (6 min), beide mit Beifahrer, dazu die drei Stand-Logs vom 11.12.
+abends (190907 ohne Kampagne, 190948 noch mit dem leeren ras5-Zustand: J0/J1 neu, 187 positiv / 1545 NRC, wie erwartet).
+Gesundheit sauber (Poller 100,00 %, Lambda/Klopfen 41,6/42,2/s, Kampagne 8839 Anfragen, alle positiv), keine
+`pcm_campaign_*`-Warnung, 34 Hypothesen ohne Verstoß. Rotation wie geplant mit dem von car übernommenen Stand: Gruppe 2
+(035D … 03A1) bis 313 s in 132056 fertig, danach Gruppe 3 (03A2, 03A9, 03AC, 03AD, 03B5, 03B9, 03BA, 03BD), Stand 391 s.
+
+**0x42B Bit7 gegen 0x0378 (vorgemerkt seit 30.11.), jetzt von Hand geprüft** (Scratch `b42.py`): Der Rechner-Kandidat
+„Bit7 == 0378 B0 Bit6“ (B0 ≥ 64) ist am 12.12. aus der Liste gefallen und trägt so nicht: 0378 B0 ist ein schwankender
+Wert 12..88 (Grundwert 0x0C), Bit6 nur die Überschreitung von 64, die 99,5 % Gleichheit kommen von der Nullen-Grundrate.
+Bit7 selbst ist ein Kurzpuls (meist 0,05–1 s) und fällt aber durchweg mit **Spitzen** in B0 zusammen:
+
+| Log | Pulse | B0-Maximum ±0,7 s um den Puls | P(Puls ±0,7 s \| B0 ≥ 60) |
+|---|---|---|---|
+| 25.11. 080625 | 29 | 30–84 (9 ohne Abtastung) | 16/21 |
+| 30.11. 080808 | 13 | 48–88 | 20/29 |
+| 02.12. 145918 | 28 | 43–83 | 26/30 |
+| 07.12. 150117 | 11 | 60–86 | 24/28 |
+| 12.12. 132056 | 7 | 44–70 | 5/6 |
+
+Keine feste Schwelle erkennbar (bei ~1,5 Hz Abtastung von 0378 auch nicht messbar). Neu im Register als **H-B-13**
+(Kandidat, Klasse 2) mit Vorhersage; alle Logs bis heute sind Herleitung. Entscheidend wäre 0378 allein mit ≥ 5 Hz
+(Hotlist), dann lassen sich Schwelle/Hysterese direkt messen.
+
+**Holdout:** H-B-08 und H-P0-01 brauchen F462/F465/F4A4, die in der Rotation erst wieder in späteren Gruppen kommen,
+heute kein Fortschritt.
+
+**Nicht geprüft:** 0x1E04 und 0x036C (Gruppe 2 lief heute nur 282 s in 132056; 0x4FA Bit30 gegen 036C bleibt vorgemerkt),
+0x20A 1|10, Kandidatenliste sonst (64, davon 38 exakt, 201 Logs; gegenüber 11.12. nur 0x42B 7|1 weg).
+
+**Belegt/verworfen:** nichts bestätigt, nichts verworfen. DBC und `status/can-open-fields.md` unverändert. Nicht committet.

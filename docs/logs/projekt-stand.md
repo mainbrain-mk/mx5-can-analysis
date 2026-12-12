@@ -8023,3 +8023,15 @@ Auffaelligkeiten:
 Auffaelligkeiten:
 - unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
 - drivetrain_ratio: Median-Verhaeltnis gemessen/Modell der neuen Logs (Gaenge 2-5) 0.94 weicht um mehr als 0.05 vom Referenzwert 1.0 ab (n=4).
+
+## Automatischer Lauf: 4 neue CAN-Logs uebernommen (2026-12-12)
+
+- `candump-2026-12-11_190907`, Masse=1179.1kg (Tank ~27.0 l (Tankbuch, Mittel Start/Ende), ohne 0x340-Belegungsdaten (SOLO-Annahme))
+- `candump-2026-12-11_190948`, Masse=1179.1kg (Tank ~27.0 l (kein Tankbuch-Eintrag, CAN Fuel_Tank Median 21.8 roh), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-12_132056`, Masse=1254.1kg (Tank ~26.9 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-12_140129`, Masse=1253.8kg (Tank ~26.6 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+- drivetrain_ratio: Median-Verhaeltnis gemessen/Modell der neuen Logs (Gaenge 2-5) 0.91 weicht um mehr als 0.05 vom Referenzwert 1.0 ab (n=3).
+- can_log_no_drive: candump-2026-12-11_190825: keine Fahrdynamik-Frames (leer oder Zuendung Zubehoer), nur in den Datalake uebernommen, Auswertungen uebersprungen.

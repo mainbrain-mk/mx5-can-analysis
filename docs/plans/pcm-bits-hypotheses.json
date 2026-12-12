@@ -886,6 +886,18 @@
     "vorhersage": "in jedem neuen Log mit >= 100 F465-Antworten und Grundrate (Nibble != 0) >= 3 %: MT_Gear_Recommend (Frame davor) == Nibble in >= 99 %; Nibble > MT_Gear_Actual -> (Bit3,Bit4) = (1,0) in >= 98 %; Nibble < MT_Gear_Actual (sofern >= 5 Abtastungen) -> (0,1) in >= 95 %. Ohne DID, alle 0x0FD-Frames ausser der Initphase nach Zuendung EIN: Bit3 = 1 nur bei Empfehlung > Ist-Gang, Bit4 = 1 nur bei Empfehlung < Ist-Gang"
    },
    "beleg": "Hergeleitet 11.12. aus einer Episode in candump-2026-12-11_140559 (t 243,8-245,7 s, 6. Gang, ~1000/min, 39 km/h: Empfehlung 5, Fahrer schaltet in den 5.). Gegenprobe an allen 13 Logs mit F465 vom 02.-11.12. (n 32268): Empfehlung == Nibble 99,74-100 % je Log; hoch -> (1,0) in 5087/5099; runter -> (0,1) in 53/53; keine -> (0,0) in 27094/27116. Ohne das Herleitungslog bleiben fuer 'runter' 48/48 an drei Tagen (07.12. 4, 08.12. 32, 10.12. 12). Alle 0x0FD-Frames der 33 Dezember-Logs: (1,0) nur bei Empfehlung > Ist-Gang, (0,1) nur bei < (einzige Ausnahme 25 Frames in 145918, 0,5 s mit Empfehlung 2 und MT_Gear_Actual 0 = kein Gang erkannt), (1,1) nur bei Empfehlung == Ist-Gang, ~100-370 Frames je Log, Initwerte 7/7 in den ersten ~5-8 s des Logs (an 3 Logs geprueft). Holdout nach Regel 1 (Logs, die nicht zur Herleitung dienten) damit an >= 3 Tagen inkl. Kaltstart erfuellt; die Nibble-2-Episoden vom 10.12. waren als Restbefund allerdings vorher bekannt. Bestaetigung wartet auf das Ja des Nutzers. | 11.12.: vom Nutzer bestaetigt. DBC: ShiftRecommendActive umbenannt in ShiftUp_Recommend (0x0FD 3|1), neu ShiftDown_Recommend (4|1), Kommentar an MT_Gear_Recommend (13|3)."
+  },
+  {
+   "id": "H-B-13",
+   "datum": "2026-12-12",
+   "stand": "kandidat",
+   "klasse": 2,
+   "aussage": "0x42B Bit7 (7|1, Byte0 MSB) ist ein Kurzpuls-Flag (meist 0,05-1 s, selten bis 4 s), das mit Spitzen in DID 0x0378 Byte0 zusammenfaellt (OBDb: 'Generator control'; B0 schwankt 12..88, Grundwert 12 = 0x0C). Keine feste Schwelle: der Rechner-Kandidat 'Bit7 == 0378 B0 Bit6' (also B0 >= 64) ist nur ueber die Nullen-Grundrate exakt (99,5 %), Pulse kommen auch bei B0 44-60. Bedeutung (Generator-Lastspitze? Lastabwurf?) offen",
+   "pruefung": {
+    "typ": "kampagne",
+    "vorhersage": "in jedem neuen Log mit >= 300 Antworten auf 0x0378: (a) max B0 im Fenster Puls +-0,7 s >= 44 bei >= 90 % der Pulse mit Abtastung; (b) P(Puls in +-0,7 s | B0 >= 60) >= 0,7. Entscheidend erst mit 0x0378 allein in einer Hotlist (>= 5 Hz), dann Schwelle/Hysterese direkt messen"
+   },
+   "beleg": "Kandidatensuche bis 11.12. (0x42B 7|1 gegen 22:0378 b0.6, exakt_min 0,9937 ueber 4 Logs, erster 25.11. 080625; am 12.12. aus der Liste gefallen). Von Hand 12.12. (Scratch b42.py, Pulse aus allen 0x42B-Frames, 0378 mit ~1,5 Hz): 080625 29 Pulse, P(Puls|B0>=60) 16/21; 30.11. 080808 13 Pulse alle B0max>=48, 20/29; 02.12. 145918 28 Pulse alle B0max>=43, 26/30; 07.12. 150117 11 Pulse alle B0max>=60, 24/28; 12.12. 132056 (ras5, Holdout-Kandidat) 7 Pulse B0max 44-70, 5/6. Alle bisherigen Logs sind Herleitung, Holdout = Logs ab 13.12. mit 0378"
   }
  ],
  "verworfen": [
