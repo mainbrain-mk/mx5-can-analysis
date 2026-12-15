@@ -490,6 +490,146 @@ class StatusScreen(d1.StatusScreen):
             scaled(row, font_size=24, height=72)
 
 
+class _InfoCard(Panel):
+    """Kachel fuer den Pi-Screen: Titel, grosser Wert, Detailzeile, optional Balken."""
+
+    def __init__(self, title, bar_color=None, **kwargs):
+        Panel.__init__(self, padding=(18, 12), spacing=4, **kwargs)
+        title_lbl = label(title, 22, color=TEXT_DIM, bold=True, size_hint_y=None, height=30, halign="left")
+        self.add_widget(title_lbl)
+        self.value = label("–", 60, bold=True, color=TEXT, halign="left", valign="middle", shorten=True)
+        self.detail = label("", 24, color=TEXT_DIM, size_hint_y=None, height=34, halign="left", shorten=True)
+        for w in (self.value, self.detail):
+            self.add_widget(w)
+        for w in (title_lbl, self.value, self.detail):
+            w.bind(size=lambda w, s: setattr(w, "text_size", s))
+        self.bar = scaled(FillBar(color=bar_color, size_hint_y=None), height=10) if bar_color else None
+        if self.bar:
+            self.add_widget(self.bar)
+
+    def set(self, value, detail="", color=TEXT, frac=None):
+        self.value.text, self.value.color, self.detail.text = value, color, detail
+        if self.bar is not None:
+            self.bar.frac = min(max(frac or 0.0, 0.0), 1.0)
+
+
+def _fmt_uptime(sec):
+    h, m = divmod(int(sec) // 60, 60)
+    return f"{h // 24} d {h % 24} h" if h >= 24 else f"{h} h {m:02d} min"
+
+
+class PiInfoScreen(Screen):
+    """Pi-Grunddaten (pi_info.py), erreichbar per Wischen nach links von jedem Screen, auch waehrend der Fahrt.
+    Zurueck per Wischen nach rechts. Daten sammelt ein Hintergrund-Thread, refresh zeigt nur den letzten Stand."""
+
+    TEMP_WARN, TEMP_HOT = 70, 80  # °C; Pi 4 drosselt ab 80 (Soft-Limit 60 nur auf Wunsch)
+
+    def __init__(self, **kwargs):
+        Screen.__init__(self, **kwargs)
+        import pi_info
+        self.info = pi_info.PiInfo()
+        root = scaled(BoxLayout(orientation="vertical"), spacing=14, padding=(24, 16, 24, 16))
+        _screen_bg(self, root, BG)
+        self.add_widget(root)
+        head = scaled(BoxLayout(size_hint_y=None), height=60)
+        title = label(f"PI-STATUS  {os.uname().nodename}", 40, bold=True, color=TEXT, halign="left")
+        title.bind(size=lambda w, s: setattr(w, "text_size", s))
+        head.add_widget(title)
+        self.clock = label("", 28, color=TEXT_DIM, halign="right")
+        self.clock.bind(size=lambda w, s: setattr(w, "text_size", s))
+        head.add_widget(self.clock)
+        root.add_widget(head)
+        grid = scaled(GridLayout(cols=3), spacing=14)
+        self.temp = _InfoCard("CPU-TEMPERATUR", bar_color=ORANGE)
+        self.freq = _InfoCard("CPU-TAKT", bar_color=BLUE)
+        self.cpu = _InfoCard("CPU-LAST", bar_color=GREEN)
+        self.ram = _InfoCard("RAM", bar_color=YELLOW)
+        self.throttle = _InfoCard("DROSSELUNG / SPANNUNG")
+        self.disk = _InfoCard("SPEICHER CANLOGS", bar_color=BLUE)
+        self.wifi = _InfoCard("WLAN", bar_color=GREEN)
+        self.bt = _InfoCard("BLUETOOTH")
+        self.uptime = _InfoCard("LAUFZEIT / LOAD")
+        for c in (self.temp, self.freq, self.cpu, self.ram, self.throttle, self.disk,
+                  self.wifi, self.bt, self.uptime):
+            grid.add_widget(c)
+        root.add_widget(grid)
+        root.add_widget(label("nach rechts wischen: zurück", 22, color=TEXT_DIM, size_hint_y=None, height=30))
+
+    def on_pre_enter(self, *_args):
+        self.info.start()  # Thread erst beim ersten Oeffnen
+        self.refresh()
+
+    def refresh(self, *_args):
+        d = self.info.data
+        self.clock.text = d1.time.strftime("%H:%M:%S")
+        if not d:
+            return
+        t = d.get("temp_c")
+        if t is not None:
+            col = RED if t >= self.TEMP_HOT else ORANGE if t >= self.TEMP_WARN else TEXT
+            self.temp.set(f"{t:.1f} °C", f"Warnung ab {self.TEMP_WARN} °C, Drosselung ab {self.TEMP_HOT} °C",
+                          col, t / 85)
+        f, fmax = d.get("freq_mhz"), d.get("freq_max_mhz")
+        if f is not None:
+            self.freq.set(f"{f:.0f} MHz", f"max. {fmax:.0f} MHz" if fmax else "", frac=f / fmax if fmax else 0)
+        if d.get("cpu_pct") is not None:
+            cores = "  ".join(f"{c:.0f}" for c in d.get("core_pct", []))
+            self.cpu.set(f"{d['cpu_pct']:.0f} %", f"Kerne: {cores} %", frac=d["cpu_pct"] / 100)
+        if d.get("ram_total_mb"):
+            used, total = d["ram_used_mb"], d["ram_total_mb"]
+            swap = d.get("swap_used_mb", 0)
+            self.ram.set(f"{used:.0f} / {total:.0f} MB", f"{100 * used / total:.0f} % belegt"
+                         + (f", Swap {swap:.0f} MB" if swap >= 1 else ""),
+                         RED if used / total > 0.9 else TEXT, used / total)
+        now, ever = d.get("throttled", (None, None))
+        if now is not None:
+            self.throttle.set(", ".join(now) if now else "OK", "seit Boot: " + (", ".join(ever) or "nichts"),
+                              RED if now else ORANGE if ever else GREEN)
+        if d.get("disk_total_gb"):
+            free, total = d["disk_free_gb"], d["disk_total_gb"]
+            self.disk.set(f"{free:.1f} GB frei", f"von {total:.1f} GB", RED if free < 2 else TEXT,
+                          1 - free / total)
+        if "wifi" in d:
+            w = d["wifi"]
+            if w:
+                self.wifi.set(w["ssid"] or "?", f"{w['signal']} %  ·  {w['freq']}  ·  {w['ip'] or 'keine IP'}",
+                              frac=w["signal"] / 100)
+            else:
+                self.wifi.set("getrennt", "", TEXT_DIM, 0)
+        if "bt_devices" in d:
+            devs = d["bt_devices"]
+            if not d.get("bt_powered"):
+                self.bt.set("aus", "Controller nicht eingeschaltet", TEXT_DIM)
+            else:
+                self.bt.set(f"{len(devs)} verbunden", ", ".join(devs) or "kein Gerät",
+                            GREEN if devs else TEXT_DIM)
+        if d.get("uptime_s") is not None:
+            self.uptime.set(_fmt_uptime(d["uptime_s"]), "Load " + " ".join(d.get("load", [])))
+
+
+class _SwipeRoot(FloatLayout):
+    """Wischen ueber das ganze Dash: nach links -> Pi-Screen, nach rechts -> zurueck."""
+
+    MIN_DX = 0.2  # Anteil der Fensterbreite; waagerecht muss klar ueberwiegen
+
+    def __init__(self, on_swipe, **kwargs):
+        super().__init__(**kwargs)
+        self.on_swipe = on_swipe
+
+    def on_touch_up(self, touch):
+        direction = swipe_direction(touch.x - touch.ox, touch.y - touch.oy, self.width, self.MIN_DX)
+        if direction:
+            self.on_swipe(direction)
+        return super().on_touch_up(touch)
+
+
+def swipe_direction(dx, dy, width, min_frac=0.2):
+    """'left'/'right' bei klar waagerechter Bewegung ueber min_frac der Breite, sonst None."""
+    if abs(dx) < min_frac * width or abs(dx) < 2 * abs(dy):
+        return None
+    return "left" if dx < 0 else "right"
+
+
 # --- App -------------------------------------------------------------------------------
 
 class MX5DashApp(d1.MX5DashApp):
@@ -534,7 +674,12 @@ class MX5DashApp(d1.MX5DashApp):
             lambda dt: print(d1.dash_health_line(self.client, self.sm.current), flush=True),
             d1.HEALTH_LOG_S)
 
-        self._root_layout = FloatLayout()
+        self.pi_screen = PiInfoScreen(name="pi")
+        self.sm.add_widget(self.pi_screen)
+        self._pi_info = False
+        Clock.schedule_interval(self._pi_tick, 1.0)
+
+        self._root_layout = _SwipeRoot(self._on_swipe)
         self._root_layout.add_widget(self.sm)
         Window.bind(size=self._fit_window)
         self._fit_window(Window, Window.size)
@@ -550,7 +695,22 @@ class MX5DashApp(d1.MX5DashApp):
 
     def update_state(self, *_args):
         MX5DashApp._poll_auto_plugins(self)  # explizit statt super(): Tests rufen das auf einem Fake-App auf
+        if getattr(self, "_pi_info", False):
+            # Pi-Screen per Wischen geoeffnet: bleibt, auch wenn eine Fahrt beginnt, bis zurueckgewischt wird
+            if self.sm.current != "pi":
+                self.sm.current = "pi"
+            return
         d1.MX5DashApp.update_state(self, *_args)
+
+    def _pi_tick(self, _dt):
+        if self.sm.current == "pi":  # kein Rueckgabewert: False wuerde den Kivy-Timer abmelden
+            self.pi_screen.refresh()
+
+    def _on_swipe(self, direction):
+        want = direction == "left"
+        if want != self._pi_info:
+            self._pi_info = want
+            self.update_state()
 
     def _poll_auto_plugins(self):
         manual = self._plugin is not None and self._plugin not in self._auto_plugins
