@@ -8092,3 +8092,5 @@ nach links. Umgesetzt in Dash 2 selbst (kein Plugin, ras5 läuft ohne Plugins):
 
 **Offen:** echtes Wischen am Touchdisplay noch nicht vom Nutzer bestätigt (Touch kommt dort als Maus-Ereignis,
 `touch.ox` gilt dafür ebenso). car hat den Screen nicht (steht auf älterem Stand).
+
+**Nachtrag 15.12.2026, später:** Nutzer bestätigt am Touchdisplay von ras5: Wischen klappt, Screen sieht gut aus.
