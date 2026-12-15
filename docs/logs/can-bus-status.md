@@ -8070,3 +8070,25 @@ heute kein Fortschritt.
 0x20A 1|10, Kandidatenliste sonst (64, davon 38 exakt, 201 Logs; gegenüber 11.12. nur 0x42B 7|1 weg).
 
 **Belegt/verworfen:** nichts bestätigt, nichts verworfen. DBC und `status/can-open-fields.md` unverändert. Nicht committet.
+
+## Dash 2: Pi-Status-Screen per Wischen (15.12.2026)
+
+Nutzerwunsch: auf ras5 ein Screen mit den Pi-Grunddaten, offline auch während der Fahrt, erreichbar durch Wischen
+nach links. Umgesetzt in Dash 2 selbst (kein Plugin, ras5 läuft ohne Plugins):
+
+- `scripts/pi_info.py`: sammelt in einem Hintergrund-Thread (startet beim ersten Öffnen, 1 s; `vcgencmd`, `nmcli`,
+  `bluetoothctl` nur alle 3 s) CPU-Temperatur, Takt (aktuell/max), Last gesamt und je Kern (`/proc/stat`), RAM/Swap,
+  Drosselung jetzt und seit Boot (`vcgencmd get_throttled`), WLAN (SSID, Signal, Frequenz, IP), Bluetooth (Controller
+  an, verbundene Geräte mit Namen), Laufzeit/Load, freien Platz in `canlogs`. Nur lokal, kein Netz nötig. `iw` gibt es
+  auf ras5 nicht, `get_throttled` nicht in `/sys` → Unterprozesse im Thread, nie im GUI-Thread.
+- `dash2_gui.py`: `PiInfoScreen` (3×3 Kacheln, Temperatur orange ab 70 °C, rot ab 80 °C), `_SwipeRoot` wertet jede
+  Berührung aus: waagerecht ≥ 20 % der Breite und mindestens doppelt so weit wie senkrecht. Links → Pi-Screen, rechts →
+  zurück. Der Pi-Screen hat Vorrang vor allem, auch vor der Fahrt (`update_state`), bis zurückgewischt wird.
+- Fallstrick beim lokalen Test: `Clock.schedule_interval(lambda: cond and f())` meldet den Timer ab, sobald die Lambda
+  `False` liefert – Werte blieben leer. Jetzt Methode `_pi_tick` ohne Rückgabewert.
+- Tests: `pi_info.py --selftest`, `test_dash2_gui.py` um Wisch-Richtung/Vorrang und Screen-Aufbau erweitert, lokal
+  und auf ras5 grün. Commit `5908c55`, auf ras5 deployt (`deployed` = `5908c55`), Dash 22:01:58 neu gestartet, Log
+  ohne Fehler. Auf ras5 gemessen: 52,6 °C, 700/1800 MHz, 397/907 MB RAM, WLAN 66 %, `throttled=0x0`.
+
+**Offen:** echtes Wischen am Touchdisplay noch nicht vom Nutzer bestätigt (Touch kommt dort als Maus-Ereignis,
+`touch.ox` gilt dafür ebenso). car hat den Screen nicht (steht auf älterem Stand).
