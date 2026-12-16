@@ -353,7 +353,7 @@ def test_marker_picks_up_late_ntp():
 
 
 def test_poweroff_after_ignition_off():
-    """Zuendung aus -> nach SHUTDOWN_GRACE_S poweroff; kurzes Aus/An (11.09.: 2,4 s) und stiller Bus."""
+    """Zuendung aus -> nach SHUTDOWN_GRACE_S poweroff; ein OFF-Frame zwischen ON-Frames und stiller Bus."""
     import tempfile
     db = load_db()
     keystate_msg = db.get_message_by_frame_id(0x50)
@@ -369,8 +369,8 @@ def test_poweroff_after_ignition_off():
             session.tick(row.t)
             if poweroffs:
                 break
-        # Aus bei 16,34 s, wieder an bei 18,7 s -> kein Herunterfahren; erst nach dem Aus bei 62,53 s
-        assert poweroffs and abs(row.t - 65.5) < 0.6, (poweroffs, row.t)
+        # erstes Aus bei 16,34 s (2,4 s spaeter wieder an, Bedienfehler) -> poweroff nach 0,5 s
+        assert poweroffs and abs(row.t - 16.84) < 0.2, (poweroffs, row.t)
         assert open(os.path.join(tmp, "shutdown.log")).read().endswith("poweroff\n")
 
         # Bus wird mitten in der Fahrt still: nach KEYSTATE_SILENCE_S Fahrtende, danach poweroff
@@ -382,8 +382,18 @@ def test_poweroff_after_ignition_off():
         assert session.logging_active
         session.tick(102.5)
         assert not session.logging_active and not poweroffs
-        session.tick(105.6)
+        session.tick(103.1)
         assert poweroffs == [["systemctl", "poweroff"]], poweroffs
+
+        # einzelner OFF-Frame mitten in der Fahrt: kein poweroff, solange ON-Frames weiterkommen
+        poweroffs.clear()
+        off = df.data[[keystate_msg.decode(d, allow_truncated=True).get("KeyState") == "OFF"
+                       for d in df.data]].iloc[0]
+        session.on_frame(0x50, on, mono=200.0)
+        session.on_frame(0x50, off, mono=200.1)
+        session.on_frame(0x50, on, mono=200.2)
+        session.tick(201.0)
+        assert not poweroffs and session.logging_active, poweroffs
     print("Herunterfahren bei Zuendung aus OK")
 
 

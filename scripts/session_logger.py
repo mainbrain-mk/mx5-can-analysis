@@ -50,7 +50,8 @@ TPMS_POLL_INTERVAL_S = 120  # Reifendruck aendert sich langsam, Bus/OBD moeglich
 # Bekannte Grenze: geht die Zuendung erst nach SHUTDOWN_GRACE_S wieder an, bleibt der Pi aus, bis
 # der Kondensator leer war. MX5_SHUTDOWN_ON_OFF=0 schaltet das ab (z.B. Arbeiten am Pi im Auto).
 SHUTDOWN_ON_OFF = os.environ.get("MX5_SHUTDOWN_ON_OFF", "1") != "0"
-SHUTDOWN_GRACE_S = 3.0    # Zuendung kurz aus und wieder an: am 11.09. kam sie nach 2,4 s zurueck
+SHUTDOWN_GRACE_S = 0.5    # nur gegen einen einzelnen OFF-Frame; Aus/An (11.09.: 2,4 s) war Bedienfehler,
+                          # dann Pi per Knopf am Display wieder einschalten (Nutzerentscheid 17.12.)
 KEYSTATE_SILENCE_S = 2.0  # kein KeyState-Frame mehr waehrend einer Fahrt = Zuendung aus
 
 # Einmal-Erhebung (2026-09-15): liegt die Flag-Datei, wird bei der naechsten Fahrt einmal

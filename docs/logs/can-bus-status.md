@@ -8150,3 +8150,17 @@ insgesamt 2,5–3,5 s. Damit ≈6–7 s ab Zündung aus, innerhalb der ≈10 s. 
 **Prüfung nach der ersten Fahrt:** `sudo dmesg | grep mmcblk0p3`. Steht beim Einhängen „recovery complete“ oder
 „orphan cleanup“, war die Log-Partition nicht sauber ausgehängt, dann reicht das Zeitbudget nicht. Nach dem
 Schreibtisch-Neustart war sie sauber. Dazu `canlogs/shutdown.log` ansehen: ein Eintrag je Fahrtende.
+
+**Erster Test im Auto (16.12., Stand, Motor aus):** `shutdown.log` hat zwei Einträge (13:59:56, 14:01:25). Das Display
+entlädt den Kondensator weit genug, danach läuft bei wiederkehrender Spannung alles normal an. Das zweite Herunterfahren
+kam aber nicht bis zum Aushängen: Beim Start danach meldete fsck auf p3 „recovering journal“ und auf p1 das Dirty-Bit.
+Verloren ging nichts, candump war vorher geschlossen. Nicht repräsentativ: Laut Aufzeichnung ≈13 s ACC und ≈6 s ON,
+kein Motorstart, Batterie 11,9 V; der Kondensator war also nur auf ≈11,9 V und evtl. nicht voll geladen. Prüfen nach
+einer echten Fahrt mit `journalctl -b 0 | grep systemd-fsck`; `dmesg` allein zeigt das nicht, weil fsck das Journal
+schon vor dem Einhängen nachfährt. Genauere Protokollierung (fsck-Ergebnis je Start, Zeitstempel vor dem Aushängen)
+vorgeschlagen, vom Nutzer vorerst zurückgestellt.
+
+**17.12.: Wartezeit auf 0,5 s gesenkt (Nutzerentscheid).** Das Aus/An am 11.09. war ein Bedienfehler. Passiert es
+wieder, schaltet der Nutzer den Pi per Knopf am Display neu ein. Die 0,5 s fangen nur einen einzelnen OFF-Frame
+zwischen ON-Frames ab. `sync` war nie der Grund für die Wartezeit, es dauert höchstens ≈0,4 s. Zeitbudget jetzt
+≈0,5 s Aufzeichnung schließen + 0,5 s + Herunterfahren (≈2,5–3,5 s geschätzt) ≈ 4 s.
