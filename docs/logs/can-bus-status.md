@@ -8140,6 +8140,13 @@ Neu in `session_logger.py`:
 - Hauptschleife liest jetzt mit `bus.recv(timeout=0.5)`, damit der Zeitplan auch bei stillem Bus weiterläuft.
 - Test `test_poweroff_after_ignition_off` (Testlog 11.09. plus stiller Bus), alle Tests in `test_session_logger.py` grün.
 
-Zeitbudget: ≈0,5 s Aufzeichnung schließen + 3 s Wartezeit + Herunterfahren muss unter ≈10 s bleiben. Die Dauer des
-Herunterfahrens auf ras5 ist noch nicht gemessen. can-logger.service läuft als root, `systemctl poweroff` geht ohne
-sudo. Noch nicht committet und nicht auf ras5 deployt.
+Zeitbudget: ≈0,5 s Aufzeichnung schließen + 3 s Wartezeit + Herunterfahren muss unter ≈10 s bleiben.
+can-logger.service läuft als root, `systemctl poweroff` geht ohne sudo. Commit 7682606, auf ras5 deployt (deployed =
+7682606, Import auf dem Pi geprüft; der Dienst läuft erst mit can0 im Auto).
+
+**Messung am Schreibtisch (Netzteil, einmal reboot):** ras5 antwortete nach dem Befehl noch 1,5 s auf Ping. Das Netz
+stoppt spät in der Abschaltreihenfolge, danach folgen nur noch NetworkManager, das Aushängen und der Halt; geschätzt
+insgesamt 2,5–3,5 s. Damit ≈6–7 s ab Zündung aus, innerhalb der ≈10 s. Nicht exakt gemessen.
+**Prüfung nach der ersten Fahrt:** `sudo dmesg | grep mmcblk0p3`. Steht beim Einhängen „recovery complete“ oder
+„orphan cleanup“, war die Log-Partition nicht sauber ausgehängt, dann reicht das Zeitbudget nicht. Nach dem
+Schreibtisch-Neustart war sie sauber. Dazu `canlogs/shutdown.log` ansehen: ein Eintrag je Fahrtende.
