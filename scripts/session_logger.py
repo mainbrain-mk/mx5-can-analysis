@@ -44,6 +44,15 @@ CANDUMP_RCVBUF = 16 * 1024 * 1024
 PACK_UNIT = "canlogs-pack.service"
 TPMS_POLL_INTERVAL_S = 120  # Reifendruck aendert sich langsam, Bus/OBD moeglichst wenig belasten
 
+# Zuendung aus -> Pi faehrt sauber herunter, bevor die Kondensator-USV leer ist (~10 s, 16.12.2026).
+# poweroff, kein reboot (Nutzerentscheid 16.12.): das Netzteil im GeeekPi-Gehaeuse schaltet bei
+# Unterspannung nicht sauber ab, ein neu startender Pi versucht dann mit ~4,5 V zu booten.
+# Bekannte Grenze: geht die Zuendung erst nach SHUTDOWN_GRACE_S wieder an, bleibt der Pi aus, bis
+# der Kondensator leer war. MX5_SHUTDOWN_ON_OFF=0 schaltet das ab (z.B. Arbeiten am Pi im Auto).
+SHUTDOWN_ON_OFF = os.environ.get("MX5_SHUTDOWN_ON_OFF", "1") != "0"
+SHUTDOWN_GRACE_S = 3.0    # Zuendung kurz aus und wieder an: am 11.09. kam sie nach 2,4 s zurueck
+KEYSTATE_SILENCE_S = 2.0  # kein KeyState-Frame mehr waehrend einer Fahrt = Zuendung aus
+
 # Einmal-Erhebung (2026-09-15): liegt die Flag-Datei, wird bei der naechsten Fahrt einmal
 # uds_did_sweep.py --probe gestartet und die Flagge danach umbenannt. Ohne die Datei
 # verhaelt sich dieses Skript exakt wie zuvor - das ist Absicht, der Logger soll nicht von
@@ -266,6 +275,35 @@ class SessionLogger:
         self._clock_offset = None
         self._last_wall = None
         self._session_stamp = None
+        self.shutdown_at = None
+        self._last_key_mono = None
+
+    def end_session(self, now):
+        """Fahrtende: Aufzeichnung schliessen, auf die Karte schreiben, Herunterfahren vormerken."""
+        self.stop_logging()
+        self.logging_active = False
+        os.sync()
+        if SHUTDOWN_ON_OFF:
+            self.shutdown_at = now + SHUTDOWN_GRACE_S
+
+    def tick(self, now=None):
+        """Regelmaessig aus der Hauptschleife, auch wenn keine Frames kommen."""
+        now = time.monotonic() if now is None else now
+        if (self.logging_active and self._last_key_mono is not None
+                and now - self._last_key_mono > KEYSTATE_SILENCE_S):
+            print("[session_logger] kein KeyState mehr, Fahrt beendet", flush=True)
+            self.end_session(now)
+        if self.shutdown_at is None or now < self.shutdown_at:
+            return
+        self.shutdown_at = None
+        try:  # Nachweis fuer die Auswertung, das Journal ist mit overlayroot nach dem Ausschalten weg
+            with open(os.path.join(self.log_dir, "shutdown.log"), "a") as fh:
+                fh.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} Zuendung aus, poweroff\n")
+            os.sync()
+        except Exception as exc:
+            print(f"[session_logger] shutdown.log nicht geschrieben: {exc!r}", flush=True)
+        print("[session_logger] Zuendung aus, fahre herunter", flush=True)
+        self._run(["systemctl", "poweroff"], capture_output=True)
 
     def start_logging(self):
         if self.candump_proc is not None:
@@ -381,8 +419,9 @@ class SessionLogger:
             print(f"[session_logger] Uhrsprung-Protokoll nicht geschrieben: {exc!r}", flush=True)
         print(f"[session_logger] Uhrsprung {offset - prev:+.6f} s ({log})", flush=True)
 
-    def on_frame(self, arbitration_id, data):
+    def on_frame(self, arbitration_id, data, mono=None):
         now = time.time()
+        mono = time.monotonic() if mono is None else mono
         self.check_clock_jump(now, time.monotonic())
         if now - self._last_clock_write >= CLOCK_WRITE_INTERVAL_S:
             self._last_clock_write = now
@@ -398,12 +437,14 @@ class SessionLogger:
         # systemd-Service faengt nur einen Absturz dieses Skripts selbst ab.
         # Aufwand bisher nicht beobachtet, bei Bedarf candump_proc.poll() pruefen.
         should_log = key_state is not None and key_state != "OFF"
+        self._last_key_mono = mono
+        if should_log:
+            self.shutdown_at = None
         if should_log and not self.logging_active:
             self.start_logging()
             self.logging_active = True
         elif not should_log and self.logging_active:
-            self.stop_logging()
-            self.logging_active = False
+            self.end_session(mono)
 
 
 def main():
@@ -448,8 +489,11 @@ def main():
 
     print(f"[session_logger] warte auf KeyState auf {CAN_CHANNEL}...", flush=True)
     try:
-        for frame in bus:
-            session.on_frame(frame.arbitration_id, frame.data)
+        while True:  # mit Timeout, damit tick() auch bei stillem Bus laeuft
+            frame = bus.recv(timeout=0.5)
+            if frame is not None:
+                session.on_frame(frame.arbitration_id, frame.data)
+            session.tick()
     except can.CanOperationError:
         # Adapter wurde getrennt/verlor Strom (z.B. Pi ausgesteckt nach Fahrtende) -
         # kein Fehler, session.stop_logging() lief zu diesem Zeitpunkt schon.

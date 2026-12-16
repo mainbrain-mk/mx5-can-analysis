@@ -8071,6 +8071,32 @@ heute kein Fortschritt.
 
 **Belegt/verworfen:** nichts bestätigt, nichts verworfen. DBC und `status/can-open-fields.md` unverändert. Nicht committet.
 
+
+## USV für ras5: Kondensatormodul geliefert (2026-12-14)
+
+Geliefert ist ein Superkondensator-Modul von cda-cap (Platine HPV1025BBC), nicht der früher favorisierte qUPS-P-SC.
+Fotos liegen unter `docs/status/images/usv/`.
+
+- **Modul:** 6 Zellen 10 F/2,7 V in Reihe, zusammen 1,67 F bei maximal 16,2 V. Jede Zelle hat einen eigenen
+  Shunt-Balancer (Spannungswächter U, Transistor Q, 100 Ω in Bauform 2512, ≈27 mA bei 2,7 V). Bei 14,4 V liegt jede
+  Zelle bei 2,4 V, die Balancer sind dann aus. Lötstellen an den Zellanschlüssen sind von Hand gelötet; bei C3/C4 mit
+  der Lupe nachsehen.
+- **Energie:** 14→8 V ≈ 110 J, 14→6 V ≈ 133 J. Das reicht für etwa 9–11 s bei 10 W bzw. 15–19 s bei 6 W. Genug, um
+  das Anlassen zu überbrücken (Buchse 1–3 s stromlos) und sofort herunterzufahren; nicht für eine Wartezeit danach.
+- **Stromversorgung von ras5:** ras5 hängt NICHT am 36-W-Adapter (das war car). Die 12-V-Hohlbuchse des
+  GeeekPi-Gehäuses EP-0194 sitzt auf der Anschlussplatine CX-PORT-V2 (dazu USB-C, HDMI, Klinke, 50-polige Leiste zur
+  Hauptplatine) und hängt direkt an der Zigarettenanzünder-Buchse. Auf der CX-PORT-V2 sitzen nur ein SMD-Bauteil im
+  SMA/SMB-Gehäuse (wahrscheinlich Verpolschutz- oder TVS-Diode) und ein Elko 100 µF/25 V. Der 12→5-V-Wandler sitzt
+  also auf der Hauptplatine; die minimale Eingangsspannung ist unbekannt und wird gemessen statt geschätzt (Modul
+  laden, Stecker ziehen, Sekunden bis zum Ausfall zählen, Spannung am Modul im Moment des Ausfalls messen).
+- **Geplante Verschaltung:** Buchse + → Sicherung 7,5 A → D1 (Schottky SR560, gegen Rückspeisung) → Knoten A →
+  Hohlbuchse. Am Knoten A eine TVS 1.5KE18A nach Masse und das Modul über 4,7 Ω/10 W, parallel dazu D2 (Anode zum
+  Modul): laden über den Widerstand (≈3 A Spitze, voll nach ≈40 s), entladen über D2. D1 bleibt nötig, auch wenn
+  die CX-PORT-V2 eine eigene Diode hat, weil diese hinter dem Modul sitzt.
+- **Signal „Strom weg“ (Nutzerentscheid):** kommt über CAN, kein Optokoppler. Abschalten bei KeyState OFF, Stille
+  auf dem Bus nur als Rückfallebene mit kurzer Wartezeit. Nicht abgedeckt: Stromausfall bei laufender Zündung und
+  der Ausschalter am Display (trennt hinter dem Modul hart).
+
 ## Dash 2: Pi-Status-Screen per Wischen (15.12.2026)
 
 Nutzerwunsch: auf ras5 ein Screen mit den Pi-Grunddaten, offline auch während der Fahrt, erreichbar durch Wischen
@@ -8094,3 +8120,26 @@ nach links. Umgesetzt in Dash 2 selbst (kein Plugin, ras5 läuft ohne Plugins):
 `touch.ox` gilt dafür ebenso). car hat den Screen nicht (steht auf älterem Stand).
 
 **Nachtrag 15.12.2026, später:** Nutzer bestätigt am Touchdisplay von ras5: Wischen klappt, Screen sieht gut aus.
+
+## ras5: Herunterfahren bei Zündung aus (2026-12-16)
+
+Die Kondensator-USV ist eingebaut und funktioniert: ras5 übersteht das Anlassen; nach Zündung aus bleiben ≈10 s bis
+zum Ausgehen (passt zur Rechnung, ≈100 J bei ≈10 W). Bisher stoppte `session_logger.py` bei KeyState OFF nur candump,
+danach ging der Pi hart aus.
+
+Neu in `session_logger.py`:
+- Bei KeyState OFF: candump stoppen, `os.sync()`, nach `SHUTDOWN_GRACE_S` = 3 s `systemctl poweroff`. Kommt die Zündung
+  vorher zurück, wird abgebrochen. 3 s, weil im Testlog vom 11.09. die Zündung nach 2,4 s wieder anging.
+- **poweroff, kein reboot (Nutzerentscheid):** Ich hatte zuerst reboot gebaut, damit ein Pi, dessen Zündung während
+  des Herunterfahrens zurückkommt, nicht die ganze Fahrt aus bleibt. Der Nutzer will das nicht: Das Netzteil im
+  GeeekPi-Gehäuse schaltet bei Unterspannung nicht sauber ab, ein neu startender Pi versucht dann mit ≈4,5 V zu booten.
+  Bekannte Grenze: Geht die Zündung erst nach den 3 s wieder an, bleibt der Pi aus, bis der Kondensator einmal leer war.
+- Fällt KeyState während einer Fahrt 2 s lang ganz aus (`KEYSTATE_SILENCE_S`), gilt das als Zündung aus.
+- Jedes Herunterfahren wird in `canlogs/shutdown.log` vermerkt, weil das Journal mit overlayroot danach weg ist.
+- `MX5_SHUTDOWN_ON_OFF=0` in der Dienstdatei schaltet das ab, z.B. für Arbeiten am Pi im Auto bei Zündung aus.
+- Hauptschleife liest jetzt mit `bus.recv(timeout=0.5)`, damit der Zeitplan auch bei stillem Bus weiterläuft.
+- Test `test_poweroff_after_ignition_off` (Testlog 11.09. plus stiller Bus), alle Tests in `test_session_logger.py` grün.
+
+Zeitbudget: ≈0,5 s Aufzeichnung schließen + 3 s Wartezeit + Herunterfahren muss unter ≈10 s bleiben. Die Dauer des
+Herunterfahrens auf ras5 ist noch nicht gemessen. can-logger.service läuft als root, `systemctl poweroff` geht ohne
+sudo. Noch nicht committet und nicht auf ras5 deployt.

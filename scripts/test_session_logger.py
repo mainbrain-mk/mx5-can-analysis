@@ -352,6 +352,41 @@ def test_marker_picks_up_late_ntp():
     print("Spaetes NTP im Marker OK")
 
 
+def test_poweroff_after_ignition_off():
+    """Zuendung aus -> nach SHUTDOWN_GRACE_S poweroff; kurzes Aus/An (11.09.: 2,4 s) und stiller Bus."""
+    import tempfile
+    db = load_db()
+    keystate_msg = db.get_message_by_frame_id(0x50)
+    df = parse_candump("data/can/candump-2026-09-11_180456.log")
+    df = df[df.can_id == 0x50].copy()
+    df["t"] = df.t - df.t.min()
+    with tempfile.TemporaryDirectory() as tmp:
+        poweroffs = []
+        run = lambda cmd, *a, **k: (poweroffs.append(cmd) if "poweroff" in cmd else None) or MagicMock(stdout="no")
+        session = SessionLogger(keystate_msg, log_dir=tmp, popen=lambda *a, **k: MagicMock(pid=1), run=run)
+        for _, row in df.iterrows():
+            session.on_frame(row.can_id, row.data, mono=row.t)
+            session.tick(row.t)
+            if poweroffs:
+                break
+        # Aus bei 16,34 s, wieder an bei 18,7 s -> kein Herunterfahren; erst nach dem Aus bei 62,53 s
+        assert poweroffs and abs(row.t - 65.5) < 0.6, (poweroffs, row.t)
+        assert open(os.path.join(tmp, "shutdown.log")).read().endswith("poweroff\n")
+
+        # Bus wird mitten in der Fahrt still: nach KEYSTATE_SILENCE_S Fahrtende, danach poweroff
+        poweroffs.clear()
+        on = df.data.iloc[0]
+        session.on_frame(0x50, on, mono=100.0)
+        assert session.logging_active
+        session.tick(101.0)
+        assert session.logging_active
+        session.tick(102.5)
+        assert not session.logging_active and not poweroffs
+        session.tick(105.6)
+        assert poweroffs == [["systemctl", "poweroff"]], poweroffs
+    print("Herunterfahren bei Zuendung aus OK")
+
+
 if __name__ == "__main__":
     test_marker_picks_up_late_ntp()
     test_clock_jump_recorded()
@@ -364,3 +399,4 @@ if __name__ == "__main__":
     test_pack_logs_keeps_raw_on_failure()
     test_pack_logs_never_while_logging()
     test_start_logging_stops_packing()
+    test_poweroff_after_ignition_off()
