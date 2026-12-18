@@ -109,6 +109,34 @@ def test_auto_plugin_shows_itself_while_it_wants_and_drive_wins():
     assert app.sm.current == "status"
 
 
+def test_swipe_left_opens_pi_screen_even_while_driving():
+    assert dash2_gui.swipe_direction(-400, 50, 1920) == "left"
+    assert dash2_gui.swipe_direction(400, -50, 1920) == "right"
+    assert dash2_gui.swipe_direction(-200, 0, 1920) is None  # zu kurz (Tippen, Scrollen)
+    assert dash2_gui.swipe_direction(-500, 400, 1920) is None  # eher senkrecht
+    app = _auto_app({"logging": True})
+    app._pi_info = False
+    app._on_swipe = lambda d: dash2_gui.MX5DashApp._on_swipe(app, d)
+    app.update_state()
+    assert app.sm.current == "drive"
+    app._on_swipe("left")
+    assert app.sm.current == "pi"
+    app.update_state()
+    assert app.sm.current == "pi"  # Fahrt holt den Pi-Screen nicht weg
+    app._on_swipe("right")
+    assert app.sm.current == "drive"
+
+
+def test_pi_info_screen_builds_and_shows_values():
+    screen = dash2_gui.PiInfoScreen(name="pi")
+    screen.info.data = screen.info.collect()
+    screen.info.data.update(wifi={"ssid": "x", "signal": 60, "freq": "5 GHz", "ip": "1.2.3.4"},
+                            bt_powered=True, bt_devices=["OnePlus"], temp_c=82.0)
+    screen.refresh()
+    assert screen.wifi.value.text == "x" and screen.bt.detail.text == "OnePlus"
+    assert list(screen.temp.value.color) == list(dash2_gui.RED)
+
+
 def test_closed_auto_plugin_stays_closed_until_it_stopped_wanting():
     bbq = _AutoPlugin(True)
     app = _auto_app({}, bbq=bbq)
@@ -230,6 +258,8 @@ if __name__ == "__main__":
     test_speed_divider_is_as_wide_as_188_in_the_hero_font()
     test_status_screen_has_no_testmode_button()
     test_auto_plugin_shows_itself_while_it_wants_and_drive_wins()
+    test_swipe_left_opens_pi_screen_even_while_driving()
+    test_pi_info_screen_builds_and_shows_values()
     test_closed_auto_plugin_stays_closed_until_it_stopped_wanting()
     test_button_plugin_opened_by_hand_wins_over_auto_plugin()
     test_failing_wants_screen_counts_as_false()

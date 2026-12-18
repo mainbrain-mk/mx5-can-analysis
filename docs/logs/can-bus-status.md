@@ -8014,3 +8014,153 @@ der IP). Vorbereitung auf ras5, damit der Abgleich nichts Falsches holt oder üb
 Trockenlauf (Dateiliste wie `sync_can_logs_from_pi`, ohne Kopieren): ras5 erreichbar, als neu gelten genau die 3 Logs vom 11.12.
 19:08–19:12 mit ihren clockstate/clockjump/ifstats-Dateien, keine GPS-Datei. Die Uhrsprünge (±1,5 s) liegen unter der
 Korrekturschwelle von 5 s. Pipeline-Änderung nicht committet.
+
+### Klima-/Sitzheizungstest 11.12. abends nicht aufgezeichnet, Schreibverzögerung auf ras5 gesenkt (2026-12-11, Nutzer-Ja)
+
+Der Nutzer hat in der ras5-Sitzung 19:09–19:13 im Leerlauf die Sitzheizung durchgeschaltet und A/C mehrmals aus/ein
+geschaltet, markiert mit „Gang kurz rein/raus, 10–15 s Pause, Gang rein/raus“. Im Log `candump-2026-12-11_190946`
+(19:09:46–19:12:29,8) steht nur der **erste** Marker (Kupplung 19:12:21,9–:24,6, `MT_Gear_Select` = 1 von 19:12:22,7 bis :24,1).
+Das Log endet 5 s danach mitten in einer Zeile, Motor läuft (`KeyState` 2, ~780/min). Zweiter Marker und Test fehlen.
+
+Ursache: Der Pi hängt ungepuffert an der 12-V-Dose, Linux schrieb geänderte Daten erst nach bis zu 30 s auf die SD
+(`vm.dirty_expire_centisecs` 3000, Writeback alle 5 s). Beim Abschalten gegen 19:13 war der Rest nur im RAM.
+Abhilfe: `scripts/pi-config/90-canlogs-writeback.conf` (100/100 cs, also ~1–2 s) per `overlayroot-chroot` nach
+`/etc/sysctl.d/`, live gesetzt und geprüft (Datei in der Basis bytegleich, `systemd-analyze cat-config sysctl.d` zeigt sie).
+Die USV (qUPS-P-SC) bleibt die eigentliche Lösung.
+
+Nebenbefunde aus dem Log (alle unbestätigt, nichts in der DBC):
+- 0x436 (`HS_IC_EATC`) kippt 6-mal zwischen `00 01 80` und `04 00 00` (Byte0 Bit 2 + Byte1 Bit 0 + Byte2 Bit 7, gegenläufig),
+  je 4–10 s, dabei steigt `DCDC_Field45_raw_maybe` (0x08A 45|8) um 10–20. Dasselbe Kippen läuft in normalen Fahrten periodisch
+  alle 20–40 s (z. B. `140559`), also kein Tastendruck; mit 0x09B Bit 2 (Lüfter-Kandidat) nicht deckungsgleich.
+- 0x436 Byte0 trägt weitere Bits: 0x10 im Sommer fast immer gesetzt (A/C an?), 0x01/0x02 erst ab Mitte Oktober, an zu
+  Fahrtbeginn, später aus (Sitzheizung oder Defrost?). Am 11.12. abends waren alle drei die ganze Zeit 0.
+- Laststufen im Wandlerfeld 0x08A 45|8 bei 19:12:03, :11, :13 (152 → 120, → 150, → 119), Kandidat Sitzheizungsstufen.
+
+Die Tastenzuordnung braucht eine Wiederholung des Tests mit gesteckter CANable (fehlt an ras5 seit dem Neustart 20:53).
+
+## PCM-Bits Tageslauf 12.12.2026 (Stufe 2 auf ras5, Tag 1)
+
+Neu: zwei Fahrten auf ras5, 132056 (7 min Motor) und 140129 (6 min), beide mit Beifahrer, dazu die drei Stand-Logs vom 11.12.
+abends (190907 ohne Kampagne, 190948 noch mit dem leeren ras5-Zustand: J0/J1 neu, 187 positiv / 1545 NRC, wie erwartet).
+Gesundheit sauber (Poller 100,00 %, Lambda/Klopfen 41,6/42,2/s, Kampagne 8839 Anfragen, alle positiv), keine
+`pcm_campaign_*`-Warnung, 34 Hypothesen ohne Verstoß. Rotation wie geplant mit dem von car übernommenen Stand: Gruppe 2
+(035D … 03A1) bis 313 s in 132056 fertig, danach Gruppe 3 (03A2, 03A9, 03AC, 03AD, 03B5, 03B9, 03BA, 03BD), Stand 391 s.
+
+**0x42B Bit7 gegen 0x0378 (vorgemerkt seit 30.11.), jetzt von Hand geprüft** (Scratch `b42.py`): Der Rechner-Kandidat
+„Bit7 == 0378 B0 Bit6“ (B0 ≥ 64) ist am 12.12. aus der Liste gefallen und trägt so nicht: 0378 B0 ist ein schwankender
+Wert 12..88 (Grundwert 0x0C), Bit6 nur die Überschreitung von 64, die 99,5 % Gleichheit kommen von der Nullen-Grundrate.
+Bit7 selbst ist ein Kurzpuls (meist 0,05–1 s) und fällt aber durchweg mit **Spitzen** in B0 zusammen:
+
+| Log | Pulse | B0-Maximum ±0,7 s um den Puls | P(Puls ±0,7 s \| B0 ≥ 60) |
+|---|---|---|---|
+| 25.11. 080625 | 29 | 30–84 (9 ohne Abtastung) | 16/21 |
+| 30.11. 080808 | 13 | 48–88 | 20/29 |
+| 02.12. 145918 | 28 | 43–83 | 26/30 |
+| 07.12. 150117 | 11 | 60–86 | 24/28 |
+| 12.12. 132056 | 7 | 44–70 | 5/6 |
+
+Keine feste Schwelle erkennbar (bei ~1,5 Hz Abtastung von 0378 auch nicht messbar). Neu im Register als **H-B-13**
+(Kandidat, Klasse 2) mit Vorhersage; alle Logs bis heute sind Herleitung. Entscheidend wäre 0378 allein mit ≥ 5 Hz
+(Hotlist), dann lassen sich Schwelle/Hysterese direkt messen.
+
+**Holdout:** H-B-08 und H-P0-01 brauchen F462/F465/F4A4, die in der Rotation erst wieder in späteren Gruppen kommen,
+heute kein Fortschritt.
+
+**Nicht geprüft:** 0x1E04 und 0x036C (Gruppe 2 lief heute nur 282 s in 132056; 0x4FA Bit30 gegen 036C bleibt vorgemerkt),
+0x20A 1|10, Kandidatenliste sonst (64, davon 38 exakt, 201 Logs; gegenüber 11.12. nur 0x42B 7|1 weg).
+
+**Belegt/verworfen:** nichts bestätigt, nichts verworfen. DBC und `status/can-open-fields.md` unverändert. Nicht committet.
+
+
+## USV für ras5: Kondensatormodul geliefert (2026-12-14)
+
+Geliefert ist ein Superkondensator-Modul von cda-cap (Platine HPV1025BBC), nicht der früher favorisierte qUPS-P-SC.
+Fotos liegen unter `docs/status/images/usv/`.
+
+- **Modul:** 6 Zellen 10 F/2,7 V in Reihe, zusammen 1,67 F bei maximal 16,2 V. Jede Zelle hat einen eigenen
+  Shunt-Balancer (Spannungswächter U, Transistor Q, 100 Ω in Bauform 2512, ≈27 mA bei 2,7 V). Bei 14,4 V liegt jede
+  Zelle bei 2,4 V, die Balancer sind dann aus. Lötstellen an den Zellanschlüssen sind von Hand gelötet; bei C3/C4 mit
+  der Lupe nachsehen.
+- **Energie:** 14→8 V ≈ 110 J, 14→6 V ≈ 133 J. Das reicht für etwa 9–11 s bei 10 W bzw. 15–19 s bei 6 W. Genug, um
+  das Anlassen zu überbrücken (Buchse 1–3 s stromlos) und sofort herunterzufahren; nicht für eine Wartezeit danach.
+- **Stromversorgung von ras5:** ras5 hängt NICHT am 36-W-Adapter (das war car). Die 12-V-Hohlbuchse des
+  GeeekPi-Gehäuses EP-0194 sitzt auf der Anschlussplatine CX-PORT-V2 (dazu USB-C, HDMI, Klinke, 50-polige Leiste zur
+  Hauptplatine) und hängt direkt an der Zigarettenanzünder-Buchse. Auf der CX-PORT-V2 sitzen nur ein SMD-Bauteil im
+  SMA/SMB-Gehäuse (wahrscheinlich Verpolschutz- oder TVS-Diode) und ein Elko 100 µF/25 V. Der 12→5-V-Wandler sitzt
+  also auf der Hauptplatine; die minimale Eingangsspannung ist unbekannt und wird gemessen statt geschätzt (Modul
+  laden, Stecker ziehen, Sekunden bis zum Ausfall zählen, Spannung am Modul im Moment des Ausfalls messen).
+- **Geplante Verschaltung:** Buchse + → Sicherung 7,5 A → D1 (Schottky SR560, gegen Rückspeisung) → Knoten A →
+  Hohlbuchse. Am Knoten A eine TVS 1.5KE18A nach Masse und das Modul über 4,7 Ω/10 W, parallel dazu D2 (Anode zum
+  Modul): laden über den Widerstand (≈3 A Spitze, voll nach ≈40 s), entladen über D2. D1 bleibt nötig, auch wenn
+  die CX-PORT-V2 eine eigene Diode hat, weil diese hinter dem Modul sitzt.
+- **Signal „Strom weg“ (Nutzerentscheid):** kommt über CAN, kein Optokoppler. Abschalten bei KeyState OFF, Stille
+  auf dem Bus nur als Rückfallebene mit kurzer Wartezeit. Nicht abgedeckt: Stromausfall bei laufender Zündung und
+  der Ausschalter am Display (trennt hinter dem Modul hart).
+
+## Dash 2: Pi-Status-Screen per Wischen (15.12.2026)
+
+Nutzerwunsch: auf ras5 ein Screen mit den Pi-Grunddaten, offline auch während der Fahrt, erreichbar durch Wischen
+nach links. Umgesetzt in Dash 2 selbst (kein Plugin, ras5 läuft ohne Plugins):
+
+- `scripts/pi_info.py`: sammelt in einem Hintergrund-Thread (startet beim ersten Öffnen, 1 s; `vcgencmd`, `nmcli`,
+  `bluetoothctl` nur alle 3 s) CPU-Temperatur, Takt (aktuell/max), Last gesamt und je Kern (`/proc/stat`), RAM/Swap,
+  Drosselung jetzt und seit Boot (`vcgencmd get_throttled`), WLAN (SSID, Signal, Frequenz, IP), Bluetooth (Controller
+  an, verbundene Geräte mit Namen), Laufzeit/Load, freien Platz in `canlogs`. Nur lokal, kein Netz nötig. `iw` gibt es
+  auf ras5 nicht, `get_throttled` nicht in `/sys` → Unterprozesse im Thread, nie im GUI-Thread.
+- `dash2_gui.py`: `PiInfoScreen` (3×3 Kacheln, Temperatur orange ab 70 °C, rot ab 80 °C), `_SwipeRoot` wertet jede
+  Berührung aus: waagerecht ≥ 20 % der Breite und mindestens doppelt so weit wie senkrecht. Links → Pi-Screen, rechts →
+  zurück. Der Pi-Screen hat Vorrang vor allem, auch vor der Fahrt (`update_state`), bis zurückgewischt wird.
+- Fallstrick beim lokalen Test: `Clock.schedule_interval(lambda: cond and f())` meldet den Timer ab, sobald die Lambda
+  `False` liefert – Werte blieben leer. Jetzt Methode `_pi_tick` ohne Rückgabewert.
+- Tests: `pi_info.py --selftest`, `test_dash2_gui.py` um Wisch-Richtung/Vorrang und Screen-Aufbau erweitert, lokal
+  und auf ras5 grün. Commit `5908c55`, auf ras5 deployt (`deployed` = `5908c55`), Dash 22:01:58 neu gestartet, Log
+  ohne Fehler. Auf ras5 gemessen: 52,6 °C, 700/1800 MHz, 397/907 MB RAM, WLAN 66 %, `throttled=0x0`.
+
+**Offen:** echtes Wischen am Touchdisplay noch nicht vom Nutzer bestätigt (Touch kommt dort als Maus-Ereignis,
+`touch.ox` gilt dafür ebenso). car hat den Screen nicht (steht auf älterem Stand).
+
+**Nachtrag 15.12.2026, später:** Nutzer bestätigt am Touchdisplay von ras5: Wischen klappt, Screen sieht gut aus.
+
+## ras5: Herunterfahren bei Zündung aus (2026-12-16)
+
+Die Kondensator-USV ist eingebaut und funktioniert: ras5 übersteht das Anlassen; nach Zündung aus bleiben ≈10 s bis
+zum Ausgehen (passt zur Rechnung, ≈100 J bei ≈10 W). Bisher stoppte `session_logger.py` bei KeyState OFF nur candump,
+danach ging der Pi hart aus.
+
+Neu in `session_logger.py`:
+- Bei KeyState OFF: candump stoppen, `os.sync()`, nach `SHUTDOWN_GRACE_S` = 3 s `systemctl poweroff`. Kommt die Zündung
+  vorher zurück, wird abgebrochen. 3 s, weil im Testlog vom 11.09. die Zündung nach 2,4 s wieder anging.
+- **poweroff, kein reboot (Nutzerentscheid):** Ich hatte zuerst reboot gebaut, damit ein Pi, dessen Zündung während
+  des Herunterfahrens zurückkommt, nicht die ganze Fahrt aus bleibt. Der Nutzer will das nicht: Das Netzteil im
+  GeeekPi-Gehäuse schaltet bei Unterspannung nicht sauber ab, ein neu startender Pi versucht dann mit ≈4,5 V zu booten.
+  Bekannte Grenze: Geht die Zündung erst nach den 3 s wieder an, bleibt der Pi aus, bis der Kondensator einmal leer war.
+- Fällt KeyState während einer Fahrt 2 s lang ganz aus (`KEYSTATE_SILENCE_S`), gilt das als Zündung aus.
+- Jedes Herunterfahren wird in `canlogs/shutdown.log` vermerkt, weil das Journal mit overlayroot danach weg ist.
+- `MX5_SHUTDOWN_ON_OFF=0` in der Dienstdatei schaltet das ab, z.B. für Arbeiten am Pi im Auto bei Zündung aus.
+- Hauptschleife liest jetzt mit `bus.recv(timeout=0.5)`, damit der Zeitplan auch bei stillem Bus weiterläuft.
+- Test `test_poweroff_after_ignition_off` (Testlog 11.09. plus stiller Bus), alle Tests in `test_session_logger.py` grün.
+
+Zeitbudget: ≈0,5 s Aufzeichnung schließen + 3 s Wartezeit + Herunterfahren muss unter ≈10 s bleiben.
+can-logger.service läuft als root, `systemctl poweroff` geht ohne sudo. Commit 7682606, auf ras5 deployt (deployed =
+7682606, Import auf dem Pi geprüft; der Dienst läuft erst mit can0 im Auto).
+
+**Messung am Schreibtisch (Netzteil, einmal reboot):** ras5 antwortete nach dem Befehl noch 1,5 s auf Ping. Das Netz
+stoppt spät in der Abschaltreihenfolge, danach folgen nur noch NetworkManager, das Aushängen und der Halt; geschätzt
+insgesamt 2,5–3,5 s. Damit ≈6–7 s ab Zündung aus, innerhalb der ≈10 s. Nicht exakt gemessen.
+**Prüfung nach der ersten Fahrt:** `sudo dmesg | grep mmcblk0p3`. Steht beim Einhängen „recovery complete“ oder
+„orphan cleanup“, war die Log-Partition nicht sauber ausgehängt, dann reicht das Zeitbudget nicht. Nach dem
+Schreibtisch-Neustart war sie sauber. Dazu `canlogs/shutdown.log` ansehen: ein Eintrag je Fahrtende.
+
+**Erster Test im Auto (16.12., Stand, Motor aus):** `shutdown.log` hat zwei Einträge (13:59:56, 14:01:25). Das Display
+entlädt den Kondensator weit genug, danach läuft bei wiederkehrender Spannung alles normal an. Das zweite Herunterfahren
+kam aber nicht bis zum Aushängen: Beim Start danach meldete fsck auf p3 „recovering journal“ und auf p1 das Dirty-Bit.
+Verloren ging nichts, candump war vorher geschlossen. Nicht repräsentativ: Laut Aufzeichnung ≈13 s ACC und ≈6 s ON,
+kein Motorstart, Batterie 11,9 V; der Kondensator war also nur auf ≈11,9 V und evtl. nicht voll geladen. Prüfen nach
+einer echten Fahrt mit `journalctl -b 0 | grep systemd-fsck`; `dmesg` allein zeigt das nicht, weil fsck das Journal
+schon vor dem Einhängen nachfährt. Genauere Protokollierung (fsck-Ergebnis je Start, Zeitstempel vor dem Aushängen)
+vorgeschlagen, vom Nutzer vorerst zurückgestellt.
+
+**17.12.: Wartezeit auf 0,5 s gesenkt (Nutzerentscheid).** Das Aus/An am 11.09. war ein Bedienfehler. Passiert es
+wieder, schaltet der Nutzer den Pi per Knopf am Display neu ein. Die 0,5 s fangen nur einen einzelnen OFF-Frame
+zwischen ON-Frames ab. `sync` war nie der Grund für die Wartezeit, es dauert höchstens ≈0,4 s. Zeitbudget jetzt
+≈0,5 s Aufzeichnung schließen + 0,5 s + Herunterfahren (≈2,5–3,5 s geschätzt) ≈ 4 s.
