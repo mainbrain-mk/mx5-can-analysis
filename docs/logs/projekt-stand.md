@@ -8035,3 +8035,163 @@ Auffaelligkeiten:
 - unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
 - drivetrain_ratio: Median-Verhaeltnis gemessen/Modell der neuen Logs (Gaenge 2-5) 0.91 weicht um mehr als 0.05 vom Referenzwert 1.0 ab (n=3).
 - can_log_no_drive: candump-2026-12-11_190825: keine Fahrdynamik-Frames (leer oder Zuendung Zubehoer), nur in den Datalake uebernommen, Auswertungen uebersprungen.
+
+## Automatischer Lauf: 5 neue CAN-Logs uebernommen (2026-12-14)
+
+- `candump-2026-12-14_073923`, Masse=1178.6kg (Tank ~26.3 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-14_150104`, Masse=1176.6kg (Tank ~23.6 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-14_161715`, Masse=1249.8kg (Tank ~21.2 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-14_165514`, Masse=1249.5kg (Tank ~20.8 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-14_171448`, Masse=1174.1kg (Tank ~20.3 l (Tankbuch, Mittel Start/Ende), ohne 0x340-Belegungsdaten (SOLO-Annahme))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+- pcm_sender_deviation: candump-2026-12-14_165514: H-A1-14 Taktabweichung -28.2 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-14_165514: H-A1-15 Taktabweichung -27.3 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+- pcm_sender_deviation: candump-2026-12-14_165514: H-A1-16 Taktabweichung -28.9 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+
+## Automatischer Lauf: 2 neue CAN-Logs uebernommen (2026-12-15)
+
+- `candump-2026-12-15_075558`, Masse=1174.1kg (Tank ~20.3 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-15_155613`, Masse=1172.4kg (Tank ~18.0 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+
+## Automatischer Lauf: 10 neue CAN-Logs uebernommen (2026-12-16)
+
+- `candump-2026-12-16_080919`, Masse=1170.6kg (Tank ~15.5 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-16_103729`, Masse=1168.9kg (Tank ~13.3 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-16_112232`, Masse=1192.5kg (Tank ~45.0 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-16_133458`, Masse=1192.4kg (Tank ~44.9 l (Tankbuch, Mittel Start/Ende), ohne 0x340-Belegungsdaten (SOLO-Annahme))
+- `candump-2026-12-16_135923`, Masse=1192.4kg (Tank ~44.8 l (Tankbuch, Mittel Start/Ende), ohne 0x340-Belegungsdaten (SOLO-Annahme))
+- `candump-2026-12-16_140103`, Masse=1192.4kg (Tank ~44.8 l (Tankbuch, Mittel Start/Ende), ohne 0x340-Belegungsdaten (SOLO-Annahme))
+- `candump-2026-12-16_171141`, Masse=1192.4kg (Tank ~44.8 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-16_171946`, Masse=1192.3kg (Tank ~44.7 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-16_174030`, Masse=1192.2kg (Tank ~44.6 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-16_174723`, Masse=1191.9kg (Tank ~44.2 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+
+## Automatischer Lauf: 2 neue CAN-Logs uebernommen (2026-12-17)
+
+- `candump-2026-12-17_080704`, Masse=1191.9kg (Tank ~44.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-17_162418`, Masse=1189.6kg (Tank ~41.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+
+## Automatischer Lauf: 4 neue CAN-Logs uebernommen (2026-12-18)
+
+- `candump-2026-12-18_141713`, Masse=1222.4kg (Tank ~38.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 47% der Fahrt (0x340))
+- `candump-2026-12-18_145551`, Masse=1262.3kg (Tank ~38.0 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-18_153755`, Masse=1261.7kg (Tank ~37.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-18_155653`, Masse=1261.4kg (Tank ~36.8 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+
+## Automatischer Lauf: 4 neue CAN-Logs uebernommen (2026-12-21)
+
+- `candump-2026-12-19_173640`, Masse=1261.4kg (Tank ~36.8 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-19_181417`, Masse=1261.1kg (Tank ~36.3 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-21_080844`, Masse=1184.8kg (Tank ~34.7 l (kein Tankbuch-Eintrag, CAN Fuel_Tank Median 28.8 roh), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-21_150241`, Masse=1183.2kg (Tank ~32.4 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+
+## Bremsung A111-Auffahrt, 21.12.2026 (candump-2026-12-21_150241, t ≈ 1019,6 s)
+
+Auf Nachfrage des Nutzers untersucht. Ort per GPS-NMEA (Pi), vom Nutzer per Kartenskizze bestätigt: vom Saatwinkler Damm (aus Osten) durch die
+Auffahrschleife bei 52,547 N / 13,301 E (t 990–1010 s), dann über die Hinckeldeybrücke auf die A111 Richtung Norden. Fahrer allein, 1183 kg, Falken HS02 (Winter), Kühlmittel warm.
+Scratch `brake1019.csv`. Geschwindigkeiten CAN, GPS-bereinigt ÷ 1,029 in Klammern.
+
+| t (s) | Ablauf |
+|---|---|
+| 1016,0–1018,1 | Vollgas im 3. Gang, 80 → 102 km/h (≈ 99), 0,28–0,30 g, bis 5220 1/min |
+| 1018,1 | Gas schlagartig weg (100 → 0 % in < 0,2 s), 1,45 s Schub mit ~0,10 g |
+| 1019,58 | Bremse an bei 96,5 km/h (94): Druck 0 → 46 bar in 0,18 s, kurzes Plateau, dann bis 73–74 bar bei 1020,4 |
+| 1019,92 | `HighDecel_maybe` an (bei −0,63 g) |
+| 1020,36–1020,52 | Spitze −0,84/−0,85 g (Sensor); aus der Geschwindigkeit 0,77 g (1020,2–1020,6) |
+| 1020,49–1020,65 | **ABS 0,16 s, ein Regelzyklus**: Rad 2 Schlupf bis 9,5 %, Rad 1 bis 7 %, Räder 3/4 < 1 % (Rad 1/2 vermutlich vorn, Zuordnung nicht belegt) |
+| 1020,52–1021,78 | Notbremssignal (Warnblinker-Schnelltakt, 0x09A Bit 61) |
+| 1020,58–1020,9 | Fahrer nimmt Druck zurück 74 → 33 bar, gleichzeitig Kupplung ganz getreten |
+| 1021,1–1027,6 | sanft weiter mit 6–8 bar, 0,12–0,17 g, auf 32 km/h (31); dann rollend im Verkehr ~30–37 km/h |
+
+Weg ab Bremsbeginn bis 63 km/h: 33 m in 1,4 s (Mittel 0,62 g); bis 32 km/h: 120 m. Lenkwinkel 3–5°, Querbeschleunigung
+≈ 0, kein Gieren: gerade und stabil. TSR wechselte bei 1020,4 s von 50 auf 60, BSM ohne Warnung. Ein Auslöser ist im Log nicht
+zu sehen (kein Radar/Abstand im CAN), Gas weg schlagartig aus Vollgas + harter Bremsbeginn sprechen für eine Reaktion auf
+stockenden Verkehr vorn.
+
+**Einordnung:** Auf den neuen Winterreifen (seit 20.11.) setzt ABS bei ~0,77 g (Geschwindigkeit) bzw. 0,84 g (Sensor) an
+einem Rad ein: erster harter ABS-Datenpunkt für die Falken HS02. Liegt über BRAKE_CAP_G 0,762 (NS-R2) nur nach dem
+Sensorwert; nach Geschwindigkeit etwa gleichauf. Ein Punkt, keine Modelländerung.
+
+**Notbremssignal, 5. Episode** (frühere 15.09. ×3, 26.09. ×1): alle bei v ≥ 76 km/h und ≤ −0,79 g, vier von fünf mit ABS
+(15.09. 1881,9 s ohne ABS bei 128 km/h, −0,79 g). Passt zu einer Bedingung "hohe Geschwindigkeit + starke Verzögerung",
+Schwellen weiter offen.
+
+### Nachtrag 21.12.: Hat der Notbremsassistent gebremst? (Nutzerfrage)
+
+Nutzer: Verkehr vorn kam ins Stocken, die Lage wirkte nicht eng; Frage, ob das Auto selbst gebremst hat. Befund: **kein
+Hinweis auf einen Kamera-Eingriff, alle Spuren zeigen einen Pedaltritt.**
+
+- Bremspedalschalter (PCM, `BrakeSwitch_PCM`) 1019,556 s, Hauptzylinderdruck ab 1019,59 s (+34 ms), Bremslicht 1019,58 s;
+  Unterdruck im Bremskraftverstärker wird verbraucht (`VS1`/`BBP` 18 → 26). Druckaufbau 666 bar/s, 46 bar nach 0,2 s: im
+  Bereich eigener harter Tritte (Schalter → Druck 24–122 ms, bis 912 bar/s, 23.11. 081407; 02.12. 145918 ebenfalls 666 bar/s).
+- Suche nach seltenen Bits (Scratch `rarebits.py`, alle IDs, Fenster 1016–1024 s gegen den Rest des Logs): nur 0x211 Bit 42/43
+  (ABS, HighDecel), 0x09A Bit 61 (Notbremssignal), 0x4DA (PCM) und **eine Kamerabotschaft: 0x245 Byte5 Bit42 bei 1017,15–1017,20 s**,
+  zeitgleich mit einem Sprung der Spurlage (`LaneOffset_Line1` −175 → +214 bei 1017,0 s) = Linienübergabe beim Einfädeln, kein
+  Bremsbezug.
+- Kamera-IDs 0x21C, 0x21D, 0x244, 0x440, 0x485 (SBS/SCBS „on“), 0x488 im Fenster 1010–1030 s unverändert; 0x242/0x243/0x246/0x25D
+  zählen nur durch. 0x35F Byte5 (opendbc `FORWARD_COLLISION`) war 1016,2–1020,2 s gesetzt, ist aber über alle Logs häufig, in
+  derselben Fahrt 392 s auf der Autobahn ohne Bremsung und endet an Tempolimit-Wechseln → Verkehrszeichen-Zustand, keine Warnung
+  (Scratch `fcw_scan.sh`, 247 Logs).
+- Kein Radar am Bus (opendbc-Radar-IDs 0x361–0x366, 0x499 fehlen), nur die Frontkamera.
+
+Grenzen: Eine Druckverstärkung durch den DSC-Bremsassistenten nach schnellem Pedaltritt wäre am Hauptzylinderdruck nicht zu
+sehen; ausgelöst hätte sie in dem Fall der Fahrer. Eine Kamera-Notbremsung ohne Pedal ist ausgeschlossen (Schalter vor Druck,
+Verstärker-Unterdruck verbraucht). Eine reine Warnung (Ton/Anzeige) der Kamera ist im CAN bisher nicht identifiziert, also
+nicht sicher auszuschließen.
+
+### Nachtrag 21.12.: Mehr Bremswirkung bei „Gefahr voraus“? (Nutzerfrage)
+
+Nutzer-Eindruck: bei erkannter Gefahr baut der Mazda bei gleichem Pedaldruck mehr Bremsdruck auf, auch in anderen
+Situationen. Prüfgedanke: `BrakePressure` ist der Hauptzylinderdruck, der folgt dem Fuß über den Unterdruck-Verstärker.
+Baut das DSC zusätzlich Druck in den Radbremsen auf (Bremsassistent, Vorbefüllung), steigt die **Verzögerung je bar
+Hauptzylinderdruck**. Pedalkraft/-weg selbst haben wir nicht.
+
+Daten (Scratch `brake_gain.py`, `bg_an.py`, `bg_ev.py`): 222 CAN-Logs, Bremsproben 10 Hz mit p > 5 bar, Verzögerung aus
+der mittleren Raddrehzahl (÷ 1,029, 0,5 s geglättet), normiert auf 1230 kg; Kamerazustand 0x35F Byte5 Bit0 („Fahrzeug voraus“,
+Deutung Nutzer, siehe `status/can-open-fields.md`).
+
+- **Stationär** (Druck ruhig |dp/dt| < 30 bar/s, ohne ABS, |a_y| < 0,15 g, kein Gas, 29 225 Proben/209 Logs): Grundkurve je
+  Reifensatz a = k·p + … mit k = 0,0120 (NS-R2), 0,0129 (Hankook), 0,0122 g/bar (Falken), Rest-SD 0,033–0,037 g. Mit/ohne Bit0
+  in gleichen Druck-/Tempo-/Kupplungsklassen: −12 … +17 %, Vorzeichen wechselt, kein Muster.
+- **Harte Bremsungen** (p_max ≥ 30 bar, v > 40 km/h, Bewertung im Abschnitt p ≥ 25 bar ohne ABS, Verhältnis gemessen/Grundkurve,
+  156 Ereignisse): ungeteilt mit Bit0 Median 1,011 gegen 0,956 (reifenzentriert p = 0,02), **aber nur Tempo-Effekt**: Bit0 ist fast
+  nur über ~80 km/h gesetzt. Bei v0 80–140 km/h: 0,981 (n 27) gegen 1,022 (n 31), p = 0,40; mit p_max ≥ 40 bar p = 0,63. Seltene
+  Byte5-Werte (34/38/5C/7C/8C/94/98…, 9 Ereignisse, darunter die Test-Vollbremsung vom 15.09. auf leerer Straße) Median 1,006 gegen
+  0,964, unauffällig.
+- Die A111-Bremsung 21.12. 150241 (1019,6 s) liegt bei 1,017 (Rest −0,08 g, ABS-Abschnitt ausgenommen): normal.
+
+**Ergebnis:** In den Daten kein Beleg für mehr Bremswirkung je bar, wenn die Kamera ein Fahrzeug voraus meldet. Nicht
+prüfbar bleibt eine geänderte Verstärkerkennlinie (mehr Hauptzylinderdruck bei gleicher Pedalkraft); dafür fehlt ein Pedalkraft-
+oder Pedalweg-Signal. Bei einem Unterdruck-Verstärker ohne Elektronik ist das aber unwahrscheinlich.
+
+## Automatischer Lauf: 8 neue CAN-Logs uebernommen (2026-12-22)
+
+- `candump-2026-12-22_075630`, Masse=1257.1kg (Tank ~31.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-22_120006`, Masse=1254.9kg (Tank ~28.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-22_124426`, Masse=1252.7kg (Tank ~25.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-22_125630`, Masse=1252.7kg (Tank ~25.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-22_140050`, Masse=1252.3kg (Tank ~24.6 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-22_142241`, Masse=1251.3kg (Tank ~23.2 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-22_181243`, Masse=1250.0kg (Tank ~21.5 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-22_185633`, Masse=1249.6kg (Tank ~21.0 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+- pcm_sender_deviation: candump-2026-12-22_142241: H-A1-07 Taktabweichung +127.3 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
