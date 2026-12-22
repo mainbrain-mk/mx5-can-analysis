@@ -8438,3 +8438,12 @@ Lage und Skalierung unverändert, weil die physikalische Größe von D993 offen 
 (cantools lädt die DBC, Testframe ergibt dieselben Werte). Damit Klasse 1 +8 Bits: 56 Bits bestätigt. H-B-13 bleibt offen,
 deshalb weiter Stufe 3 (Hotlist 0378 + D993). D993 könnte aus der Hotlist, das ist eine Konfigurationsänderung auf dem Pi und
 braucht ein eigenes Ja. Nicht committet.
+
+### Nachtrag 22.12. abends: D993 von der Hotlist, deployt (Nutzer-Ja)
+
+`pcm_campaign_config.json`: `hotlist` 0378, D993 → nur 0378 (H-B-13), Stufe 3 bleibt. Bei ~13 Anfragen/s sind das rechnerisch
+~13 Hz für 0x0378 statt ~6 Hz; das hilft auch beim nächsten Schritt (Pulsbeginn gegen B0-Anstieg zeitlich). Geprüft:
+`pcm_campaign.py --self-test` ok; Planer mit der neuen Konfiguration und dem `state.json` von ras5 → nur noch `22 0378`.
+Commits `23fc5f8` (Doku/DBC bis 22.12.) und `fdccfa7` (Konfiguration), auf GitHub und ras5 (`deployed`, Arbeitskopie
+aktualisiert). Beim Deploy lief auf ras5 kein Poller, kein can0 und kein canplayer; wirksam ab der nächsten Zündung, an
+einer Fahrt noch nicht geprüft.
