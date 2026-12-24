@@ -8447,3 +8447,36 @@ braucht ein eigenes Ja. Nicht committet.
 Commits `23fc5f8` (Doku/DBC bis 22.12.) und `fdccfa7` (Konfiguration), auf GitHub und ras5 (`deployed`, Arbeitskopie
 aktualisiert). Beim Deploy lief auf ras5 kein Poller, kein can0 und kein canplayer; wirksam ab der nächsten Zündung, an
 einer Fahrt noch nicht geprüft.
+
+### PCM-Bits 24.12.: erste Fahrten mit 0378 allein in der Hotlist (H-B-13)
+
+Drei Logs vom 23.12. (ras5: 123926 13 min, 131011 11 min, 132619 3 min Motor). Gesundheit sauber: Poller 99,97–100,00 %,
+Lambda/Klopfen 41,8–45,0/s, 18 126 Kampagnen-Anfragen, alle positiv, 0 NRC, keine `pcm_campaign_*`-Warnung, kein
+Hypothesenverstoß (34 geprüft). ℹ️ H-A1-22 +26,4 ppm an 131011 (Einzellog). Der Deploy vom 22.12. wirkt: 0x0378 jetzt mit
+11,8–12,6 Hz (vorher ~6 Hz), keine D993-Anfragen mehr.
+
+**H-B-13 Vorhersage** (Scratch `hb1314.py`): (a) an allen 3 Logs erfüllt, jeder abgetastete Puls hat B0max ≥ 63 (11/11,
+22/22, 2/2). (b) P(Puls | B0 ≥ 60) 123926 110/145 = 0,759, 131011 213/237 = 0,899, 132619 18/21 = 0,857, alle erfüllt.
+
+**Pulsbeginn gegen B0-Übertritt** (Scratch `hb13lag.py`, 35 Pulse, 0x42B alle 0,05 s, 0378 alle ~0,083 s): Übertritt von
+B0 auf ≥ 60 liegt im Median −0,01 s vor dem Pulsbeginn (Quartile −0,06/+0,005 s, 31/35 in −0,11…+0,05 s), also im Rahmen der
+Auflösung gleichzeitig; kein fester Vorlauf in eine Richtung. B0 direkt vor dem Puls 55–77, direkt danach immer ≥ 61. Die
+vier Ausreißer (−0,13 bis −0,54 s) sind Fälle, in denen B0 schon ohne Puls ≥ 60 war (66–77).
+
+**Pegelverhalten** (Scratch `hb13thr.py`, je 0378-Abtastung, Puls im nächsten 0x42B-Frame):
+
+| B0 | P(an \| vorher aus) (n) | P(an \| vorher an) (n) |
+|---|---|---|
+| 44–59 | 0,00–0,01 (1072) | 0,00 (5) |
+| 60–63 | 0,15 (80) | 0,37 (19) |
+| 64–67 | 0,56 (34) | 0,71 (42) |
+| 68–87 | 0,03 (29) | 0,89–1,00 (199) |
+
+Eingeschaltet wird fast nur beim Durchlauf durch 60–67. Ist B0 schon hoch (≥ 68) und das Bit aus, kommt es praktisch nie
+(1/29). Steht das Bit, bleibt es bei hohem B0 an, endet aber nach 0,05–1,3 s trotzdem (B0 beim Ende Median 70 → 63). Das
+passt zu einem flankengetriggerten Ereignis mit Haltezeit, nicht zu einer Pegelschwelle. Neu gegenüber 22.12.: bei 12 Hz ist
+die Flanke zeitlich nicht mehr von der Ursache zu trennen, die Frage „vor oder nach dem Anstieg“ ist damit beantwortet
+(gleichzeitig). Offen bleiben Haltezeit/Ende und warum manche Durchläufe durch 60–67 keinen Puls bringen.
+
+**Belegt/verworfen:** nichts. H-B-13 bleibt Kandidat, Vorhersage unverändert (an diesen 3 Logs erfüllt). Register ergänzt,
+`status/can-open-fields.md` und DBC unverändert. Nicht committet.

@@ -8195,3 +8195,13 @@ oder Pedalweg-Signal. Bei einem Unterdruck-Verstärker ohne Elektronik ist das a
 Auffaelligkeiten:
 - unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
 - pcm_sender_deviation: candump-2026-12-22_142241: H-A1-07 Taktabweichung +127.3 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+
+## Automatischer Lauf: 3 neue CAN-Logs uebernommen (2026-12-24)
+
+- `candump-2026-12-23_123926`, Masse=1249.3kg (Tank ~20.5 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-23_131011`, Masse=1249.0kg (Tank ~20.2 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-23_132619`, Masse=1248.6kg (Tank ~19.6 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+- pcm_sender_deviation: candump-2026-12-23_131011: H-A1-22 Taktabweichung +26.4 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
