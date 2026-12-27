@@ -8480,3 +8480,90 @@ die Flanke zeitlich nicht mehr von der Ursache zu trennen, die Frage „vor oder
 
 **Belegt/verworfen:** nichts. H-B-13 bleibt Kandidat, Vorhersage unverändert (an diesen 3 Logs erfüllt). Register ergänzt,
 `status/can-open-fields.md` und DBC unverändert. Nicht committet.
+
+### PCM-Bits 27.12.: fünf Fahrten mit 0378 bei 12 Hz (H-B-13), Wochenbilanz
+
+Fünf Logs vom 27.12. (ras5: 112453 6 min, 113553 105 min, 133140 33 min, 145316 87 min, 162254 32 min Motor). Gesundheit
+sauber: Poller 99,99–100,00 %, Lambda/Klopfen 41,8–42,5/s, 186 846 Kampagnen-Anfragen, alle positiv, 0 NRC, keine
+`pcm_campaign_*`-Warnung, kein Hypothesenverstoß (35 geprüft). 0x0378 mit 11,6–12,8 Hz.
+
+**H-B-13 Vorhersage** (Scratch `hb1314.py`): (a) überall erfüllt: 6/6, 110/110, 56/57 = 0,982, 89/89, 60/60 Pulse mit
+B0max ≥ 44. Der eine Fehltreffer (133140 t 105,9 s, Puls 0,10 s, B0max 33) fällt in eine 0,7-s-Lücke der 0378-Abtastung; B0
+steigt danach auf 67–80 (+1,1 s). Abtastlücke, kein Widerspruch. (b) P(Puls | B0 ≥ 60) 112453 65/88 = 0,739, 113553
+1503/1876 = 0,801, 133140 776/815 = 0,952, 145316 1679/1727 = 0,972, 162254 853/872 = 0,978, alle erfüllt.
+
+**Pegelverhalten** (Scratch `hb13thr.py`, alle 5 Logs, je 0378-Abtastung, Puls im nächsten 0x42B-Frame):
+
+| B0 | P(an \| vorher aus) (n) | P(an \| vorher an) (n) |
+|---|---|---|
+| 44–55 | 0,00–0,01 (7107) | 0,00–0,12 (27) |
+| 56–59 | 0,04 (1614) | 0,06 (52) |
+| 60–63 | 0,17 (815) | 0,63 (355) |
+| 64–71 | 0,39 (251) | 0,93–0,97 (1430) |
+| 72–88 | 0,00–0,25 (75) | 0,99–1,00 (2452) |
+
+Einschalten wie am 24.12. fast nur beim Durchlauf durch 60–71, bei schon hohem B0 kaum (8/75). Neu: steht das Bit, hält es
+bei B0 ≥ 72 praktisch immer (0,99–1,00), und es endet, wenn B0 fällt (letzter Wert im Puls Median 65, erster danach 61).
+Pulse hier bis 4,15 s, 90-%-Quantil 0,9–3,6 s (Scratch `hb13dur.py`). Das passt eher zu Einschalten an der Flanke über ~60
+und Halten, bis B0 unter ~60–64 sinkt (Hysterese mit Einschaltbedingung), als zur Haltezeit-Deutung vom 24.12. (dort n 199 im
+Halte-Bereich, hier 2452). Offen bleibt, warum ein schon hohes B0 ohne Puls praktisch nie einschaltet.
+
+**Belegt/verworfen:** nichts. H-B-13 bleibt Kandidat, Vorhersage unverändert (an allen 5 Logs erfüllt, zusammen mit 24.12.
+jetzt 8 Hotlist-Holdout-Logs in Folge ohne Verstoß). Register ergänzt, `status/can-open-fields.md` und DBC unverändert.
+
+**Wochenbilanz (27.12., Vorwoche 18.12.):**
+
+| Klasse | bestätigt | in Prüfung (Register) |
+|---|---|---|
+| 1 Messwert | 56 Bits: 0x165 B6–7 (16), 0x166 B0 (8), 0x130 B5–7 (24), 0x42B Byte1 (8, H-B-14 am 22.12.) | – |
+| 2 Zustand/Flag | 10 Bits: H-A2-07, H-B-05, H-B-11 (3), H-B-12 (5) | 3 Bits: H-B-08 0x20A Bit39/24, H-B-13 0x42B Bit7 |
+| 3 Zähler/Prüfsumme | 48 (A2, 22.11.) | – |
+| 4 Konstante/Reserve | H-A2-06 (0x4FA B7) | nicht getrennt gezählt |
+| 5 Rest | – | – |
+
+Seit 18.12. +8 Bits Klasse 1 (H-B-14). Stufe 3 läuft mit Hotlist nur 0x0378. 0x4DA, 0x4FE, 0x4D4 und 0x21F weiter ohne
+Hypothese. Nicht committet.
+
+## Tankstopps 16.12. und 27.12., Intervalle L und M (2026-12-27, Angaben des Nutzers)
+
+Nutzerangaben: 16.12. 11:21 voll 36,99 l, 27.12. 11:35 voll 26,98 l, 27.12. 16:21 **Teilbetankung 10,47 l** (nicht voll).
+Alle drei sind im Tankbuch live erkannt: `refuel` 16.12. 11:22 vor 10,20 l (112232), `refuel` 27.12. 11:36 vor 19,25 l
+(113553), `resync` 27.12. 16:23 11,76 → 21,26 l (162254). Zählerverbrauch = Summe aller Abnahmen im Tankbuch, ohne die
+Sprünge bei refuel/anchor/resync (Scratch `fuel.py`). Fahrten ohne Logger aus `VehicleOdometerReading` (Lücken zwischen
+aufeinanderfolgenden Logs), mit ~7,5 l/100 km geschätzt.
+
+| Intervall | getankt | Zähler (4913/l) | km ohne Logger | Zähler + Schätzung | Rest | rechnerisch |
+|---|---|---|---|---|---|---|
+| L 07.12. 08:49 → 16.12. 11:21 (485 km) | 36,99 l | 35,11 l | 6 (11.12. ras5-Wechsel 4, 16.12. 2) | ≈ 35,5 l | **−1,5 l** | ≈ 4715/l |
+| M 16.12. 11:21 → 27.12. 11:35 (333 km) | 26,98 l | 25,25 l | 2 (je 1, evtl. Rundung) | ≈ 25,4 l | **−1,6 l** | ≈ 4625/l |
+
+Anker dazwischen (Geber verlässt die Sättigung, Tankbuch setzt 42,6 l): 07.12. vorher 42,29, 17.12. vorher 43,10, 27.12.
+vorher 41,76. Die Streuung der Anker (±0,8 l) zeigt, wie unsicher „voll = 45,0 l“ je Einzelintervall ist. Von Anker zu Anker
+gerechnet (ohne Logger-Schätzung): 07.12.→17.12. −2,7 l, 17.12.→27.12. −0,4 l, zusammen −3,1 l (mit Schätzung ≈ −2,5 l),
+gleiche Richtung und Größe wie L + M (−3,1 l mit Schätzung).
+
+**Teilbetankung 27.12. 16:21:** der Geber springt nur um +9,50 l, getankt waren 10,47 l. Am 28.11. (+0,55 l) und 06.12.
+(+0,4 l) lag der Geber über der getankten Menge. Diesmal liegt er ~1 l darunter, gemessen gegen den Zählerstand vor dem
+Tanken. Seit dem Anker 27.12. 12:18 hat der Zähler 30,84 l gezählt. Bei ~4 % Unterzählung wären es real ≈ 32,1 l, der Tank also
+vor dem Tanken bei ≈ 10,5 statt 11,76 l, nach dem Tanken bei ≈ 21,0 l. Der Geber zeigt 21,26 l, also wieder +0,3 l wie an den
+früheren Teilbetankungen. Die Teilbetankung passt damit unabhängig zu einer Unterzählung von ~4 %.
+
+**Bilanz:** G, I, J, K, L, M, also sechs Intervalle in Folge, liegen im Minus. Kette K+L+M (28.11. 22:31 → 27.12. 11:35):
+getankt 105,30 l, Zähler mit Schätzung ≈ 100,96 l → −4,3 l (−4,1 %), rechnerisch **≈ 4710 Schritte/l** statt 4913. Die
+Skala bleibt 4913, die Entscheidung trifft der Nutzer (Umstellung = can_backend, build_datalake + SCHEMA, DBC, Backfill, Pi-Deploy wie
+am 28.11.).
+
+### Nachtrag 27.12.: Skala 4710/l (Nutzer-Ja)
+
+Umgesetzt wie am 28.11.: `can_backend.FUEL_STEPS_PER_L` 4913 → 4710 (Dash-Verbrauch, Tankinhalt, Tankbuch),
+`build_datalake.FUEL_COUNTS_PER_G = 4710/745`, `SCHEMA_VERSIONS["can"]` 13 → 14 (der nächste Datalake-Bau liest alle
+CAN-Logs neu ein, `FuelRate_CAN` steigt um 4,3 %), DBC-Kommentar (extended), Status-Docs. `test_can_backend.py` grün.
+`fuel_ledger_backfill.py` mit 4710 neu gerechnet (545 Zeilen bis 27.12.). Im Tankbuch werden wie am 28.11. nur die 230
+nachberechneten Zeilen (bis 04.11. 163818) ersetzt, die 276 Live-Zeilen (ab 04.11. abends, mit 4985 bzw. 4913 gerechnet)
+bleiben. Die Massen der schon verarbeiteten Logs ändern sich dadurch nicht.
+
+Nebenbefund der Nachrechnung: Sie setzt bei 23.12. 132619 einen resync 18,5 → 30,1 l und bei 27.12. 112453 zurück
+30,0 → 19,3 l. Bei 162254 setzt sie den Geber auf 16,4 l statt 21,26 l wie live. Das Live-Tankbuch kennt beide Sprünge nicht. Die
+Nachrechnung liest den Geber aus dem dekodierten Parquet, live liest das Backend die ersten Sekunden nach Zündung. Vermutlich
+schwappt der Tank beim Abstellen. Für die Skala unerheblich (L/M/Teilbetankung sind aus dem Live-Tankbuch gerechnet), nicht
+weiter untersucht.
