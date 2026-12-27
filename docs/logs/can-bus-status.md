@@ -8567,3 +8567,33 @@ Nebenbefund der Nachrechnung: Sie setzt bei 23.12. 132619 einen resync 18,5 → 
 Nachrechnung liest den Geber aus dem dekodierten Parquet, live liest das Backend die ersten Sekunden nach Zündung. Vermutlich
 schwappt der Tank beim Abstellen. Für die Skala unerheblich (L/M/Teilbetankung sind aus dem Live-Tankbuch gerechnet), nicht
 weiter untersucht.
+
+## Dash 2: vier Abstürze am 27.12. beim Abreißen des Displays (2026-12-27, Nutzer sah zwei Neustarts)
+
+Quelle: `canlogs/applogs/dash2_gui.log` auf ras5 (das Journal ist flüchtig, ältere Boots fehlen). `respawn.sh` hat das Dash
+viermal nach `rc=1` neu gestartet: 12:49:52 und 13:11:06 (Fahrt 113553), 13:59:35 (133140), 16:20:15 (145316, 10 s vor
+Zündung aus). Davor gab es seit dem 10.12. nur einen einzigen `rc=0` (15.12., von Hand).
+
+Jedes Mal läuft es gleich ab: Die Kivy-Zeile `MTD </dev/input/eventN> input device disconnected` zeigt, dass der Touch-Controller des
+Displays (USB `0416:c168` TSTP MTouch, hinter dem VIA-Hub) weg ist. 1–5 s später kommt `X Error … BadRROutput
+(RANDR, RRGetOutputInfo)`, und der Prozess endet. Um 12:49 kam der Touch kurz zurück, um 13:59 fehlte der Gerätenode ganz
+(`FileNotFoundError /dev/input/event0`), um 16:20 hieß er `event5`, war also schon einmal neu angemeldet worden. Bis
+zur letzten Statuszeile vorher läuft das Dash normal (fps ~1500, Snapshot-Alter 0, Backend da).
+
+Ursache ist also das Display, das kurz von Pi oder Strom getrennt wird. Touch (USB) und Bildausgang (HDMI, RANDR-Output
+weg) verschwinden zusammen. Kivy/SDL fragt dann einen nicht mehr vorhandenen Output ab, und Xlib beendet den Prozess.
+Die Bordspannung bricht dabei nicht ein (CAN, ±90 s um die ersten drei Zeitpunkte: `BCM_SupplyVoltage` 12,5–14,1 V,
+`DCDC_Voltage` 13,2–14,8 V, gleiche Spanne wie davor). Am 22.12. 12:27:50 riss nur der Touch ab, ohne Absturz. Damals fehlte
+der Bildausgang offenbar nicht.
+
+Offen: Kabel/Stecker (USB und HDMI) und die Stromversorgung des Displays prüfen. Softwareseitig ließe sich der Absturz
+abfangen (eigener X-Fehlerhandler, sodass der Output-Wegfall nicht beendet). Der Respawn holt das Dash aber nach ~2 s zurück. Nichts geändert.
+
+### Nachtrag 27.12.: Pi-Temperatur und Drosselung in der Dash-Statuszeile (Nutzerwunsch)
+
+Der Pi sitzt im Displaygehäuse. Die Temperatur wurde bisher nur auf dem Pi-Screen angezeigt, nicht geloggt, und die
+`get_throttled`-Flags sind nach jedem Boot gelöscht. Deshalb ließ sich für die Abrisse heute weder Hitze noch Unterspannung
+prüfen. Laut Nutzer war der Lüfter vermutlich aus. Außen hatte es 7 °C, ras5 zu Hause im Leerlauf 59–60 °C. Neu: Dash 2 startet
+den `pi_info`-Thread gleich beim Start (bisher erst beim ersten Öffnen des Pi-Screens) und hängt an jede 10-s-Statuszeile
+`pi_temp=… drossel=[…] drossel_seit_boot=[…]` an (Unterspannung, Takt begrenzt, gedrosselt, Temperaturgrenze).
+`test_dash2_gui.py` prüft das Format.
