@@ -518,6 +518,12 @@ def _fmt_uptime(sec):
     return f"{h // 24} d {h % 24} h" if h >= 24 else f"{h} h {m:02d} min"
 
 
+def pi_health_suffix(data):
+    """' pi_temp=60.4 drossel=[] drossel_seit_boot=[]' fuer die Statuszeile (leere Daten -> None)."""
+    now, ever = data.get("throttled") or (None, None)
+    return f" pi_temp={data.get('temp_c')} drossel={now} drossel_seit_boot={ever}"
+
+
 class PiInfoScreen(Screen):
     """Pi-Grunddaten (pi_info.py), erreichbar per Wischen nach links von jedem Screen, auch waehrend der Fahrt.
     Zurueck per Wischen nach rechts. Daten sammelt ein Hintergrund-Thread, refresh zeigt nur den letzten Stand."""
@@ -670,12 +676,15 @@ class MX5DashApp(d1.MX5DashApp):
         Clock.schedule_interval(self.update_state, d1.POLL_INTERVAL_S)
         Clock.schedule_interval(self._drive_tick, 1.0 / d1.DRIVE_REFRESH_HZ)
         Clock.schedule_interval(self._plugin_tick, 1.0 / d1.DRIVE_REFRESH_HZ)
-        Clock.schedule_interval(
-            lambda dt: print(d1.dash_health_line(self.client, self.sm.current), flush=True),
-            d1.HEALTH_LOG_S)
-
         self.pi_screen = PiInfoScreen(name="pi")
         self.sm.add_widget(self.pi_screen)
+        # Nutzerwunsch 27.12.: Pi sitzt im Displaygehaeuse -> CPU-Temperatur und Drosselung (Unterspannung!)
+        # in jede Statuszeile, damit Display-Abrisse (27.12., 4x) im Log gegen Hitze/Spannung pruefbar sind.
+        self.pi_screen.info.start()
+        Clock.schedule_interval(
+            lambda dt: print(d1.dash_health_line(self.client, self.sm.current)
+                             + pi_health_suffix(self.pi_screen.info.data), flush=True),
+            d1.HEALTH_LOG_S)
         self._pi_info = False
         Clock.schedule_interval(self._pi_tick, 1.0)
 

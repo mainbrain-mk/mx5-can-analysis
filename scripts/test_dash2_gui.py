@@ -135,6 +135,9 @@ def test_pi_info_screen_builds_and_shows_values():
     screen.refresh()
     assert screen.wifi.value.text == "x" and screen.bt.detail.text == "OnePlus"
     assert list(screen.temp.value.color) == list(dash2_gui.RED)
+    suffix = dash2_gui.pi_health_suffix({"temp_c": 61.3, "throttled": (["Unterspannung"], ["Unterspannung"])})
+    assert suffix == " pi_temp=61.3 drossel=['Unterspannung'] drossel_seit_boot=['Unterspannung']", suffix
+    assert dash2_gui.pi_health_suffix({}) == " pi_temp=None drossel=None drossel_seit_boot=None"
 
 
 def test_closed_auto_plugin_stays_closed_until_it_stopped_wanting():

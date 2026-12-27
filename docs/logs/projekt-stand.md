@@ -8205,3 +8205,27 @@ Auffaelligkeiten:
 Auffaelligkeiten:
 - unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
 - pcm_sender_deviation: candump-2026-12-23_131011: H-A1-22 Taktabweichung +26.4 ppm (Einzellog, Rauschen bis ~20 ppm bei 10-Hz-Botschaften normal)
+
+## Automatischer Lauf: 5 neue CAN-Logs uebernommen (2026-12-27)
+
+- `candump-2026-12-27_112453`, Masse=1248.4kg (Tank ~19.4 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-27_113553`, Masse=1267.5kg (Tank ~45.0 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-27_133140`, Masse=1260.4kg (Tank ~35.4 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-27_145316`, Masse=1249.9kg (Tank ~21.4 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2026-12-27_162254`, Masse=1247.5kg (Tank ~18.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+- dgm_gap: candump-2026-12-27_113553 t=5737-5750s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
+- dgm_gap: candump-2026-12-27_113553 t=5764-5782s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
+- dgm_gap: candump-2026-12-27_133140 t=411-431s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
+- dgm_gap: candump-2026-12-27_133140 t=594-600s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
+- dgm_gap: candump-2026-12-27_145316 t=2243-2271s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
+- dgm_gap: candump-2026-12-27_145316 t=2311-2324s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
+- dgm_gap: candump-2026-12-27_145316 t=3545-3554s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
+- dgm_gap: candump-2026-12-27_145316 t=3635-3644s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
+- dgm_gap: candump-2026-12-27_145316 t=4546-4560s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
+- dgm_gap: candump-2026-12-27_162254 t=627-638s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
+- dgm_gap: candump-2026-12-27_162254 t=948-954s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
+- dgm_gap: candump-2026-12-27_162254 t=1170-1183s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
+- shift_record: Neue Bestzeit 2 -> 3 (upshift): 0.82s (vorher 0.88s), candump-2026-12-27_113553 @ t=5721.9s.
