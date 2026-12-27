@@ -142,3 +142,5 @@ DS3231-RTC: Der Kernel stellt die Zeit beim Boot, fake-hwclock ist aus. `session
 Uhr-Zustand (`ntp`/`rtc`/…) je Fahrt in `clockstate-*.txt` und NTP-Sprünge als `clockjump-*.txt`. Dash-Fußzeile:
 `NTP SYNC` bzw. `RTC OK` in Grün, `UHR ?` in Rot. Der Haltetest der Knopfzelle (kalter Stromausfall, Boot ohne
 Netz) steht noch aus.
+
+**Nachtrag 2026-12-27 (abends):** `deployed` auf ras5 = `ba4a984` (Branch `pcm-stufe3-2026-12-07`). Einzige Laufzeitänderung gegenüber `fdccfa7`: `can_backend.FUEL_STEPS_PER_L` 4913 → 4710 (Tankzähler/Momentanverbrauch). Nur `can_backend.py` neu gestartet (19:04, PID-Kill, respawn), Dash, GPS-Logger und Poller unverändert; Fahrzeug aus, kein canplayer. Tankbuch: die 230 nachberechneten Zeilen mit 4710/l ersetzt, die 276 Live-Zeilen unverändert; Sicherung `canlogs/fuel_ledger.jsonl.bak-4913`. PCM-Kampagne weiter Stufe 3 (Hotlist 0378).
