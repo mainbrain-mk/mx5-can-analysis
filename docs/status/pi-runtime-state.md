@@ -144,3 +144,5 @@ Uhr-Zustand (`ntp`/`rtc`/…) je Fahrt in `clockstate-*.txt` und NTP-Sprünge al
 Netz) steht noch aus.
 
 **Nachtrag 2026-12-27 (abends):** `deployed` auf ras5 = `ba4a984` (Branch `pcm-stufe3-2026-12-07`). Einzige Laufzeitänderung gegenüber `fdccfa7`: `can_backend.FUEL_STEPS_PER_L` 4913 → 4710 (Tankzähler/Momentanverbrauch). Nur `can_backend.py` neu gestartet (19:04, PID-Kill, respawn), Dash, GPS-Logger und Poller unverändert; Fahrzeug aus, kein canplayer. Tankbuch: die 230 nachberechneten Zeilen mit 4710/l ersetzt, die 276 Live-Zeilen unverändert; Sicherung `canlogs/fuel_ledger.jsonl.bak-4913`. PCM-Kampagne weiter Stufe 3 (Hotlist 0378).
+
+**Nachtrag 2026-12-27 (19:23):** `deployed` auf ras5 = `4ceca3d`. Dash 2 schreibt jetzt in jede 10-s-Statuszeile von `applogs/dash2_gui.log` `pi_temp`, `drossel` und `drossel_seit_boot` (Pi sitzt im Displaygehäuse; Anlass: vier Display-Abrisse am 27.12.). Nur das Dash neu gestartet (PID-Kill, respawn), Backend und Poller unverändert. Erste Zeilen ohne Fahrt: 61,3–61,8 °C, keine Drosselung.
