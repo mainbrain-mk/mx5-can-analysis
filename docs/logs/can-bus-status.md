@@ -8884,3 +8884,6 @@ jetzt umgekehrt der **Standardkernel** (`sudo reboot "0 tryboot"` startet einmal
 4 normale Reboots: Reboot→Kernel 11,31–11,50 s, erstes Bild 8,1–8,2 s, 0 pageflip-Fehler nach 30 s, WLAN verbunden,
 keine failed units. Gegenprobe Standardkernel per tryboot: 14,62 s / 9,3 s, dieselben 6 VCHI-Meldungen
 (`vc_sm_cma`/`mmal`) → kommen von der cd-Firmware, nicht vom eigenen Kernel. Offen: CANable und Handy-GPS im Auto.
+
+**Nachtrag 30.12. (Nutzer):** Handy-GPS per Bluetooth läuft mit dem eigenen Kernel: Das Dash (Simulation) zeigt nach
+dem Koppeln Position und Satellitenzahl. Offen bleibt nur der CANable im Auto (Nutzer testet am 30.12.).
