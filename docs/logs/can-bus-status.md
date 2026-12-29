@@ -8760,7 +8760,7 @@ Messmethode ohne `vclog` (geht mit der abgespeckten Firmware nicht): Laptop-Zeit
 Python (Dash/Backend/GPS) liest 112 MB, davon **libLLVM 52,6 MB** und libgallium 12,1 MB. Mesa lädt LLVM immer mit,
 obwohl V3D es nicht braucht. Dazu WLAN-Kette ~25 MB, udev ~12 MB, alsactl 5,9 MB, sshd 4,2 MB. Ein kalter
 Dash-Neustart im Leerlauf liest nur ~40 MB (3,3 s), `read_ahead_kb` ändert daran nichts.
-Mesa-Optimierungen: `fincore` ist auf overlayfs unbrauchbar (meldete Chromium/Firefox als „im Cache“).
+Nebenbei: `fincore` ist auf overlayfs unbrauchbar (meldete Chromium/Firefox als „im Cache“).
 
 **Systemstart:**
 - `mx5-dash.service` jetzt `Type=notify` (`NotifyAccess=all`, `TimeoutStartSec=30`), `dash_gui._sd_notify_ready()`
