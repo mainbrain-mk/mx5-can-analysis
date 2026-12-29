@@ -8726,3 +8726,6 @@ Rückfall-Desktop getestet (lightdm starten → Dienst stoppt, labwc-Autostart s
 Gesamtstand Strom → erstes Bild beim Einschalten: ~12,7 s Firmware + ~11 s ≈ **23,5–24 s** (Morgen 29.12.: ~27 s im
 Auto, ~30 s am Schreibtisch). **Offen:** Sichtprüfung mit dem Nutzer am Display (Bild, kein Mauszeiger, Touch/Wischen,
 Sim) und die erste Fahrt.
+
+**Nachtrag 29.12. (Nutzer am Display):** Sichtprüfung bestanden („Alles in Ordnung“): Bild, Touch, Wischen. Offen
+bleibt nur die erste echte Fahrt (Bootzeit aus `boot_timing.log` und Verhalten bei Display-Abriss im KMS-Betrieb).
