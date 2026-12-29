@@ -8809,3 +8809,26 @@ Karte liest. Mesa lädt LLVM nur für llvmpipe/radeonsi, der V3D-Treiber braucht
   System-libdrm/-glvnd. Dann `VER/DEB` in `mesa-nollvm-build.sh` anpassen und neu bauen, oder vorübergehend
   `mesa-nollvm` umbenennen (das Dash nimmt dann das System-Mesa).
 - **Offen:** Sichtprüfung des Bildes durch den Nutzer (Schriften, Farben, Grafiken) und die erste Fahrt.
+
+## ras5: Dash verschwand nach wenigen Sekunden, Konsolentext sichtbar (2026-12-29, ~21:50–22:02)
+
+Der Nutzer sah nach dem Start kurz das Dash, dann Terminaltext. Das Dash lief weiter (`running`), SDL meldete aber
+dauerhaft `ERROR: Could not queue pageflip: -22`.
+
+**Ursache (nachgestellt):** Seit WLAN/SSH auf das READY des Dashs warten, startet `systemd-user-sessions` (wartet auf
+`network.target`) und damit `getty@tty1` erst bei ~10,4 s, also *nach* dem ersten Dash-Bild. Plymouth hinterlässt tty1
+im Grafikmodus (`--retain-splash`). systemd setzt beim getty-Start tty1 zurück (`TTYReset=yes`,
+`TTYVTDisallocate=yes`), dadurch kommt fbcon zurück aufs Display und die Pageflips des Dashs scheitern. Nachgestellt im
+laufenden Betrieb: `KDSETMODE KD_GRAPHICS` auf tty1, dann `systemctl restart getty@tty1` → sofort neue pageflip-Fehler.
+Vorher lief getty vor dem Dash, deshalb fiel es bei der Sichtprüfung am Abend nicht auf. **Das LLVM-freie Mesa ist
+nicht beteiligt.** Meine Boot-Messungen danach prüften nur „erstes Bild + Dienst läuft“, nicht ob das Bild stehen
+bleibt. Das war die Lücke.
+
+**Lösung:** Drop-in `getty-tty1-no-reset.conf` (`TTYReset=no`, `TTYVTDisallocate=no`) als
+`/etc/systemd/system/getty@tty1.service.d/no-reset.conf` in der Basis. Die Konsolen-Anmeldung auf tty1 bleibt erhalten.
+Verworfen: das Dash auf VT 8 (`chvt 8` im ExecStartPre) hilft auch, kostet aber ~1 s (erstes Bild 10,4 statt 9,3 s).
+Geprüft: Nachstellung 2× ohne neue Fehler; 3 Reboots, 30 s danach 0 neue pageflip-Fehler, erstes Bild 9,3 s,
+keine failed units.
+
+**Merkregel:** Nach Änderungen am Bild-/Startpfad nicht nur das erste Bild messen, sondern ≥30 s danach
+`grep -c pageflip applogs/dash2_gui.log` gegen den Stand vor dem Boot prüfen.

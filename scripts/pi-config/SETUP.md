@@ -178,6 +178,9 @@ mit). Standardziel `multi-user.target`, lightdm startet also nicht. Erstes Bild 
   `alsa-restore`/`alsa-state` maskiert. Kein Dienst im Dash-Cgroup darf `NOTIFY_SOCKET` erben (bluetoothctl meldet
   sonst STOPPING=1).
 - Kommt kein Dash-Bild (Display ab), starten WLAN/SSH erst nach dem 30-s-Timeout.
+- `getty-tty1-no-reset.conf` (dieser Ordner) als `/etc/systemd/system/getty@tty1.service.d/no-reset.conf`: getty
+  startet jetzt nach dem Dash und darf tty1 nicht mehr zurücksetzen, sonst übernimmt die Textkonsole das Display
+  (Dash-Log: `Could not queue pageflip: -22`).
 
 ### Mesa ohne LLVM fürs Dash (ras5, seit 2026-12-29)
 
