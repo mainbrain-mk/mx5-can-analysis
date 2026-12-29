@@ -8832,3 +8832,6 @@ keine failed units.
 
 **Merkregel:** Nach Änderungen am Bild-/Startpfad nicht nur das erste Bild messen, sondern ≥30 s danach
 `grep -c pageflip applogs/dash2_gui.log` gegen den Stand vor dem Boot prüfen.
+
+**Nachtrag 29.12. (Nutzer am Display):** Dash bleibt nach dem Start sichtbar, auch mit dem LLVM-freien Mesa.
+Offen bleibt die erste Fahrt (Bootzeit aus `boot_timing.log`, Display-Abriss im KMS-Betrieb).
