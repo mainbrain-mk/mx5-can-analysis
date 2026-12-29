@@ -400,7 +400,10 @@ und gleiche UUIDs/Labels, darum `cmdline.txt`/`fstab` unverändert. System aus `
 /usr/share/initramfs-tools/hooks/plymouth`, `/etc/initramfs-tools/conf.d/90-ras5-modules-list` mit `MODULES=list` +
 `FSTYPE=ext4` (`MODULES=dep` scheitert im overlayroot-chroot), `/etc/initramfs-tools/modules` + `overlay i2c-bcm2835
 rtc-ds1307`. initramfs 13,9 → 7,4 MB. Neu bauen (auch nach Kernel-Update) mit gebundenem `/boot/firmware` wie im
-Abschnitt apt-Updates. Rückweg: Umleitung mit `--remove` aufheben, conf.d-Datei löschen, neu bauen.
+Abschnitt apt-Updates. Seit 29.12. abends zusätzlich die drei Plymouth-Skripte der initramfs umgeleitet
+(`scripts/{init-premount,init-bottom,panic}/plymouth` → `/usr/share/initramfs-tools/plymouth-<ordner>.ras5-disabled`),
+sonst meldet die Konsole beim Start dreimal „plymouthd/plymouth: not found“. Rückweg: alle vier Umleitungen mit
+`--remove` aufheben, conf.d-Datei löschen, neu bauen.
 
 **Offen, bevor ras5 car im Auto ersetzt:**
 1. Fahrtzustand von car übernehmen: `fuel_ledger.jsonl` (11.12. erledigt: car-Tankbuch + ras5-Einträge), `fuel_state.json` (11.12. gleicher Stand wie car), `pcm_campaign/` (11.12. erledigt).

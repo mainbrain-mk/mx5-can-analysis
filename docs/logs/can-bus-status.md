@@ -8729,3 +8729,11 @@ Sim) und die erste Fahrt.
 
 **Nachtrag 29.12. (Nutzer am Display):** Sichtprüfung bestanden („Alles in Ordnung“): Bild, Touch, Wischen. Offen
 bleibt nur die erste echte Fahrt (Bootzeit aus `boot_timing.log` und Verhalten bei Display-Abriss im KMS-Betrieb).
+
+**Nachtrag 29.12. ~20:25 („not found“ beim Start):** Der Nutzer sah beim Start kurz „not found“-Meldungen auf der
+Konsole. Die Ursache war die Plymouth-Entfernung von vorhin: Der Hook war umgeleitet, die initramfs-Skripte
+`init-premount/plymouth` und `init-bottom/plymouth` waren aber noch drin und riefen `plymouthd`/`plymouth` auf, die
+fehlten. Früher hat der Splash die Konsole verdeckt. Behoben: die Skripte (dazu `panic/plymouth`) ebenfalls per
+`dpkg-divert` aus `scripts/` heraus, initramfs neu gebaut (keine Plymouth-Dateien mehr, 7,4 MB), Neustart sauber,
+Zeiten unverändert (erstes Bild 11,0 s). Die Kernel-Zeilen „supply … not found, using dummy regulator“ (PCIe,
+Bluetooth) sind harmlos und waren immer da. Alte initramfs: `canlogs/archiv/initramfs8.mit-plymouth-skripten-2026-12-29`.
