@@ -8835,3 +8835,7 @@ keine failed units.
 
 **Nachtrag 29.12. (Nutzer am Display):** Dash bleibt nach dem Start sichtbar, auch mit dem LLVM-freien Mesa.
 Offen bleibt die erste Fahrt (Bootzeit aus `boot_timing.log`, Display-Abriss im KMS-Betrieb).
+
+**Nachtrag 29.12. (Nutzerentscheid):** Den Pi nach Zündung aus weiterlaufen zu lassen ist **keine Option**. Der
+Vorschlag „Pi nach Zündung aus weiterlaufen lassen (Dauerplus)“ weiter oben ist damit gestrichen. Es bleibt beim
+Abschalten 0,5 s nach Zündung aus. Startzeit wird nur über den Kaltstart verbessert.
