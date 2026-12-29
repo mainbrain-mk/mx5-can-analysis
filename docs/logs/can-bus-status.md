@@ -8784,3 +8784,28 @@ Nebenbei: `fincore` ist auf overlayfs unbrauchbar (meldete Chromium/Firefox als 
 (Morgen: ~27 s im Auto). Was jetzt noch viel bringen würde, braucht Hardware oder Eigenbau: Mesa ohne LLVM
 (~65 MB weniger lesen, eigener Paketbau bei jedem Update), Pi 5 (Firmware 2–3 s statt ~12 s), Pi nach Zündung aus
 weiterlaufen lassen (Dauerplus).
+
+## ras5: Mesa ohne LLVM nur fürs Dash (2026-12-29, ~21:20–21:50)
+
+Anlass: der Page-Cache-Trace (oben) zeigte libLLVM 52,6 MB + libgallium 12,1 MB, die das Dash beim Boot von der
+Karte liest. Mesa lädt LLVM nur für llvmpipe/radeonsi, der V3D-Treiber braucht es nicht.
+
+- **Bau** auf ras5 (`scripts/pi-config/mesa-nollvm-build.sh`): Quellpaket `mesa_24.2.8-1~bpo12+rpt5` aus
+  archive.raspberrypi.com (md5 geprüft, RPi-Patches angewendet), meson `-Dllvm=disabled -Dgallium-drivers=v3d,vc4`
+  (kmsro automatisch), `-Dplatforms=` (nur surfaceless/drm), glvnd, GBM, EGL, GLES2, ohne GLX/Vulkan/Video.
+  Build-Pakete ins RAM-Overlay, -dev auf die installierten Laufzeitversionen gepinnt (libdrm 2.4.123-1~bpo12+1+rpt1 …),
+  Paketlisten/Downloads auf p3. Der erste Lauf mit `MemoryMax=450M` wurde bei Schritt 144 gekillt
+  (`nir_opt_algebraic.py` > 450 MB). Zweiter Lauf mit angehaltenem Dash, 700M, `-j2`, ~20 min, fehlerfrei.
+- **Ergebnis** `/home/pi/canlogs/mesa-nollvm` (18 MB): libEGL_mesa, libgbm, libglapi, `libgallium-24.2.8.so`.
+  Der Dateiname unterscheidet sich von dem des Systems (`…-1~bpo12+rpt5.so`), eine Verwechslung ist also
+  ausgeschlossen. Ohne dri-Ordner: in 24.2 linken EGL/GBM libgallium direkt. NEEDED ohne LLVM/z3/ICU/libxml2.
+- **Einbindung nur fürs Dash** (`canlogs-autostart.sh`, KMS-Zweig): `LD_LIBRARY_PATH`, `LIBGL_DRIVERS_PATH`,
+  `__EGL_VENDOR_LIBRARY_FILENAMES` auf den Ordner, nur wenn `50_mesa.json` dort liegt, sonst System-Mesa. Das
+  System-Mesa, der Desktop-Rückfall und apt-Updates sind unberührt. Geprüft: `/proc/<dash>/maps` enthält nur noch
+  die eigenen Mesa-Libs, kein libLLVM. Kivy meldet V3D 4.2.14.0, OpenGL 3.1 wie vorher.
+- **Messung** (4 Reboots): erstes Bild **9,3–9,4 s** nach Kernelstart (vorher 10,4–10,8), Dash-Prozess bei 5,7 s.
+  `plymouth quit` braucht jetzt meist 0,3–0,9 s vor dem Start. Einschalten → erstes Bild ≈ **21,5 s**.
+- **Pflege:** Nach einem Update des System-Mesa auf eine andere Version passen die eigenen Libs nicht mehr zur
+  System-libdrm/-glvnd. Dann `VER/DEB` in `mesa-nollvm-build.sh` anpassen und neu bauen, oder vorübergehend
+  `mesa-nollvm` umbenennen (das Dash nimmt dann das System-Mesa).
+- **Offen:** Sichtprüfung des Bildes durch den Nutzer (Schriften, Farben, Grafiken) und die erste Fahrt.

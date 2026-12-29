@@ -38,7 +38,15 @@ DASH=dash2_gui.py
 if [ -n "${MX5_KMS:-}" ]; then
     # NOTIFY_SOCKET nur fuers Dash (meldet READY beim ersten Bild), nicht fuers Backend
     env -u NOTIFY_SOCKET "$M/respawn.sh" can_backend.py &
-    MX5_FULLSCREEN=1 "$M/respawn.sh" "$DASH" &
+    # Mesa ohne LLVM (seit 29.12.2026, nur fuers Dash, Bau siehe SETUP.md): spart beim Boot ~65 MB Lesen von der
+    # SD-Karte (libLLVM/libgallium). Fehlt der Ordner, nimmt das Dash das System-Mesa.
+    NL=$M/mesa-nollvm
+    if [ -f "$NL/share/glvnd/egl_vendor.d/50_mesa.json" ]; then
+        MX5_FULLSCREEN=1 LD_LIBRARY_PATH="$NL/lib" LIBGL_DRIVERS_PATH="$NL/lib/dri" \
+            __EGL_VENDOR_LIBRARY_FILENAMES="$NL/share/glvnd/egl_vendor.d/50_mesa.json" "$M/respawn.sh" "$DASH" &
+    else
+        MX5_FULLSCREEN=1 "$M/respawn.sh" "$DASH" &
+    fi
 else
     DISPLAY=:0 "$M/respawn.sh" can_backend.py &
     DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 MX5_FULLSCREEN=1 "$M/respawn.sh" "$DASH" &

@@ -14,7 +14,7 @@ Reproduzierbarkeit beschreibt [`../../scripts/pi-config/SETUP.md`](../../scripts
 **Nachtrag 2026-12-29 (ras5, Bootzeit):** ras5 läuft von einer neuen 64-GB-Karte (SK64G, Klon der SK128 mit
 gleichen IDs, p2 16 GiB, p3 43,1 GiB; alte Karte = Rückfall). initramfs ohne Plymouth (`MODULES=list`, 7,4 MB).
 **Dash ohne Desktop:** Standardziel `multi-user.target`, Backend+Dash über `mx5-dash.service` per KMSDRM, lightdm
-nur noch als Rückfall (`sudo systemctl start lightdm`). Strom → erstes Dash-Bild ~22,5–23 s (früher ~27 s im Auto). Abends dazu: abgespeckte GPU-Firmware, Bootloader 2026-09-23 ohne Netzwerkinstallation, Dash meldet READY (WLAN/SSH/Avahi starten danach), `deployed` = `4976e71`.
+nur noch als Rückfall (`sudo systemctl start lightdm`). Strom → erstes Dash-Bild ~21,5 s (früher ~27 s im Auto); seit 21:45 nutzt das Dash ein eigenes Mesa ohne LLVM (`canlogs/mesa-nollvm`, nach Mesa-Updates neu bauen, SETUP.md). Abends dazu: abgespeckte GPU-Firmware, Bootloader 2026-09-23 ohne Netzwerkinstallation, Dash meldet READY (WLAN/SSH/Avahi starten danach), `deployed` = `4976e71`.
 Bootzeiten je Start: `canlogs/repo/scripts/boot_timing.log`. Vom Nutzer am Display bestätigt (29.12.), erste Fahrt offen. Details: SETUP.md „Dash ohne Desktop“, Logbuch 29.12.
 
 **Nachtrag 2026-11-30 (abends):** `deployed` = `71afe44` (Branch `dash2-2026-11-30`, Fast-Forward von `8ccaf4f`, noch

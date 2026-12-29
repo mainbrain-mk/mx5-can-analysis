@@ -179,6 +179,16 @@ mit). Standardziel `multi-user.target`, lightdm startet also nicht. Erstes Bild 
   sonst STOPPING=1).
 - Kommt kein Dash-Bild (Display ab), starten WLAN/SSH erst nach dem 30-s-Timeout.
 
+### Mesa ohne LLVM fürs Dash (ras5, seit 2026-12-29)
+
+`/home/pi/canlogs/mesa-nollvm` = Mesa 24.2.8-1~bpo12+rpt5 (gleiche Version wie das System) ohne LLVM, nur v3d/vc4.
+Bauen mit `mesa-nollvm-build.sh` (dieser Ordner, auf dem Pi als pi, ~20 min, Dash dabei anhalten:
+`sudo systemctl stop mx5-dash`). `canlogs-autostart.sh` setzt im KMS-Zweig nur fürs Dash `LD_LIBRARY_PATH`,
+`LIBGL_DRIVERS_PATH`, `__EGL_VENDOR_LIBRARY_FILENAMES`, wenn der Ordner da ist. Spart beim Boot ~65 MB Lesen,
+erstes Bild −1,2 s. **Nach einem Mesa-Update im System neu bauen** (Version im Skript anpassen), oder den Ordner
+umbenennen, dann läuft das Dash mit dem System-Mesa. Prüfen: `sudo grep -c LLVM /proc/$(pgrep -f dash2_gui.py$)/maps`
+muss 0 sein.
+
 ## Log-Stick-Prüfung beim Boot (seit 2026-11-18)
 
 Anlass: Am 18.11. morgens fehlte der Stick beim Boot. Das Display war schwarz mit Mauszeiger, nichts wurde
