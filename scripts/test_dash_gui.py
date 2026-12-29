@@ -1003,21 +1003,22 @@ def test_plugin_tick_refreshes_only_visible_plugin_and_closes_it_on_error():
 
 def test_sd_notify_ready_sends_ready_and_is_noop_without_socket():
     import socket
+    assert "NOTIFY_SOCKET" not in os.environ   # beim Import entfernt, Kindprozesse erben es nicht
+    saved = dash_gui._NOTIFY_SOCKET
+    dash_gui._NOTIFY_SOCKET = None
+    try:
+        dash_gui._sd_notify_ready()             # ohne Socket (Handstart/Desktop): nichts
+    finally:
+        dash_gui._NOTIFY_SOCKET = saved
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, "notify")
         srv = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
         srv.bind(path)
-        old = os.environ.pop("NOTIFY_SOCKET", None)
         try:
-            dash_gui._sd_notify_ready()                      # ohne Socket: nichts
-            os.environ["NOTIFY_SOCKET"] = path
-            dash_gui._sd_notify_ready()
+            dash_gui._sd_notify_ready(path)
             srv.settimeout(1)
             assert srv.recv(64) == b"READY=1"
         finally:
-            os.environ.pop("NOTIFY_SOCKET", None)
-            if old is not None:
-                os.environ["NOTIFY_SOCKET"] = old
             srv.close()
 
 

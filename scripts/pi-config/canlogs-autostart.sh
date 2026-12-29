@@ -36,7 +36,8 @@ DASH=dash2_gui.py
 # MX5_KMS (seit 29.12.2026, mx5-dash.service): Dash direkt per SDL2/KMSDRM ohne lightdm/labwc, die Umgebung
 # (SDL_VIDEODRIVER, KIVY_WINDOW ...) setzt die Unit. Sonst wie bisher aus dem labwc-Autostart (Rueckfall-Desktop).
 if [ -n "${MX5_KMS:-}" ]; then
-    "$M/respawn.sh" can_backend.py &
+    # NOTIFY_SOCKET nur fuers Dash (meldet READY beim ersten Bild), nicht fuers Backend
+    env -u NOTIFY_SOCKET "$M/respawn.sh" can_backend.py &
     MX5_FULLSCREEN=1 "$M/respawn.sh" "$DASH" &
 else
     DISPLAY=:0 "$M/respawn.sh" can_backend.py &

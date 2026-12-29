@@ -1927,11 +1927,16 @@ def load_plugins(plugin_dir=PLUGIN_DIR):
 BOOT_TIMING_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "boot_timing.log")
 
 
-def _sd_notify_ready():
+# Sofort aus der Umgebung nehmen (wie sd_notify(unset_environment=1)): sonst erben Kindprozesse die Adresse, und
+# bluetoothctl (pi_info) meldet beim Beenden STOPPING=1 - systemd haelt den Dienst dann fuer "stoppt" (29.12.2026).
+_NOTIFY_SOCKET = os.environ.pop("NOTIFY_SOCKET", None)
+
+
+def _sd_notify_ready(addr=None):
     """Meldet systemd READY=1 (mx5-dash.service, Type=notify, seit 29.12.2026): WLAN/SSH/Avahi starten erst nach dem
     ersten Dash-Bild, damit sie beim Boot nicht um die SD-Karte konkurrieren. Ohne NOTIFY_SOCKET (Desktop-Rueckfall,
     Handstart) passiert nichts."""
-    addr = os.environ.get("NOTIFY_SOCKET")
+    addr = addr or _NOTIFY_SOCKET
     if not addr:
         return
     if addr[0] == "@":
