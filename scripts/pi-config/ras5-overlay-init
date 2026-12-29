@@ -1,0 +1,37 @@
+#!/bin/sh
+# ras5-overlay-init: Overlay-Root (wie overlayroot=tmpfs) ohne initramfs, fuer den eigenen ras5-Kernel.
+# Aufruf als PID 1 per Kernel-Parameter "ro init=/sbin/ras5-overlay-init" (cmdline-ras5.txt).
+# Ergebnis wie bei overlayroot: Basis ro unter /media/root-ro, tmpfs unter /media/root-rw, / = Overlay
+# mit Quelle "overlayroot" (overlayroot-chroot erkennt es daran), angepasste fstab im Overlay.
+# Liegt in der SD-Basis als /usr/sbin/ras5-overlay-init, die fstab als /etc/fstab.ras5-overlay. Braucht die leeren
+# Ordner /media/root-ro und /media/root-rw in der Basis (overlayroot legt sie nur im Overlay an).
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+
+# Root-fsck wie bisher in der initramfs (fsck.repair=yes). Root ist noch ro eingehaengt.
+ROOTDEV=$(findfs "$(sed -n 's/.*root=\([^ ]*\).*/\1/p' /proc/cmdline)")
+out=$(e2fsck -p "$ROOTDEV" 2>&1)
+rc=$?
+echo "ras5-overlay-init: e2fsck $ROOTDEV rc=$rc: $out" > /dev/kmsg
+if [ $((rc & 2)) -ne 0 ]; then
+	echo "ras5-overlay-init: fsck hat repariert, Neustart" > /dev/kmsg
+	sync; echo b > /proc/sysrq-trigger
+fi
+[ "$rc" -ge 4 ] && echo "ras5-overlay-init: e2fsck rc=$rc, boote trotzdem" > /dev/kmsg
+
+mount -t tmpfs -o mode=0755 tmpfs-root /media/root-rw
+mkdir -p /media/root-rw/overlay/etc /media/root-rw/overlay-workdir/_
+cp /etc/fstab.ras5-overlay /media/root-rw/overlay/etc/fstab
+# lowerdir-Pfad so, dass er nach pivot_root stimmt (overlayroot-chroot liest ihn aus /proc/mounts).
+mount --bind / /media/root-ro
+mount -t overlay overlayroot \
+	-o lowerdir=/media/root-ro,upperdir=/media/root-rw/overlay,workdir=/media/root-rw/overlay-workdir/_ /mnt
+umount -l /media/root-ro   # Overlay haelt die Basis weiter; nach pivot_root liegt sie wieder unter /media/root-ro
+umount /sys
+umount /proc
+cd /mnt
+pivot_root . media/root-ro
+mount --move /media/root-ro/media/root-rw /media/root-rw
+mount --move /media/root-ro/dev /dev 2>/dev/null
+exec /sbin/init "$@"

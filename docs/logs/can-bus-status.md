@@ -8839,3 +8839,40 @@ Offen bleibt die erste Fahrt (Bootzeit aus `boot_timing.log`, Display-Abriss im 
 **Nachtrag 29.12. (Nutzerentscheid):** Den Pi nach Zündung aus weiterlaufen zu lassen ist **keine Option**. Der
 Vorschlag „Pi nach Zündung aus weiterlaufen lassen (Dauerplus)“ weiter oben ist damit gestrichen. Es bleibt beim
 Abschalten 0,5 s nach Zündung aus. Startzeit wird nur über den Kaltstart verbessert.
+
+## ras5: eigener schlanker Kernel ohne initramfs, Test per tryboot (2026-12-29/30, ~23:15–00:25)
+
+**Bau (Notebook):** Quelle = exakt der laufende Kernel (raspberrypi/linux Commit `8f5f2e15`, 6.12.119), Konfiguration
+von ras5 (`/boot/config-6.12.119+rpt-rpi-v8`) als Basis, Cross-Compiler gcc 15 (Ubuntu-Paket). Kernelname
+`6.12.119-ras5`. `localmodconfig` mit der Modulliste vom Schreibtisch plus Fahrt-Hardware (gs_usb, slcan, cdc-acm,
+can-bcm/gw/isotp, rfcomm, hidp, uinput, btusb, exFAT, nls …). Ausgebaut: NFS/SUNRPC, NVMe, KVM, MPTCP, Binder,
+AppArmor (auf ras5 ohnehin aus), RAID/DM, EFI, NUMA, Funktions-Tracing (Trace-Events bleiben), KALLSYMS_ALL,
+SLUB_DEBUG, Bootlogo; Module ungepackt. Fest eingebaut: overlay, i2c-bcm2835, rtc-ds1307.
+Ergebnis: Image **17,9 MB ungepackt** (Standard 24,5 MB, auf der Karte gzip), 109 Module (13 MB).
+Konfiguration: `scripts/pi-config/ras5-kernel.config`.
+
+**Ohne initramfs:** `scripts/pi-config/ras5-overlay-init` (in der Basis `/usr/sbin/`) läuft als PID 1
+(`ro init=/sbin/ras5-overlay-init`): proc/sys einhängen, `e2fsck -p` der Systempartition, tmpfs auf
+`/media/root-rw`, Overlay mit Quelle `overlayroot` und `lowerdir=/media/root-ro`, `pivot_root`, dann systemd.
+Die fstab fürs Overlay (`fstab.ras5-overlay`) ist die von overlayroot erzeugte. Ergebnis wie mit overlayroot
+(gleiche Mounts, `overlayroot-chroot` geht). `run-rpc_pipefs.mount` in der Basis maskiert (kein NFS mehr).
+Boot-Partition: `kernel8-ras5.img`, `cmdline-ras5.txt`, `tryboot.txt` (= config.txt + `kernel=`, `cmdline=`,
+`auto_initramfs=0`). Der Normalstart ist **unverändert**; Test nur per `sudo reboot "0 tryboot"` (einmalig).
+
+**Zwischenfall (mein Fehler):** Das Einspielen per `tar -C / -xf` hat die usrmerge-Symlinks `/lib` und `/sbin` der
+Basis durch echte Ordner ersetzt (GNU tar ersetzt Symlinks auf Ordner ohne `--keep-directory-symlink`). Danach
+fehlten `/sbin/init` und der Lader `/lib/ld-linux-aarch64.so.1`: Panic „Requested init … failed (error -2)“ beim
+tryboot, und auch der alte Kernel bootete nicht mehr. Reparatur an der Karte im Notebook mit
+`scripts/pi-config/ras5-repair-usrmerge.sh` (prüft genau den Fehlerzustand, verschiebt nach `usr/`, setzt die
+Symlinks). Keine Daten verloren. **Regel: nie ins Wurzelverzeichnis der Basis entpacken, Dateien unter `usr/…`
+ablegen und `--keep-directory-symlink` setzen.** Zweiter Fehler beim Prüfen gefunden: `/media/root-ro` und
+`/media/root-rw` fehlten in der Basis (overlayroot legt sie nur im Overlay an), angelegt. Erster Testboot meldete
+`e2fsck rc=8` (sysfs fehlte), behoben.
+
+**Messung (3 tryboots):** Reboot → Kernelstart **11,46–11,60 s** (Standard 14,64–14,72), erstes Bild **8,1–8,2 s**
+nach Kernelstart (9,3), Systempartition bei 0,90 s statt 2,0 s. 30 s nach dem Boot 0 neue pageflip-Fehler, keine
+failed units, WLAN da, fsck sauber (rc=0). **Zusammen −4,3 s: Strom → Dash geschätzt ~17 s** (vorher ~21,5).
+
+**Offen:** CANable (gs_usb) und Handy-GPS (rfcomm) nur im Auto prüfbar; VCHI-Meldungen (`vc_sm_cma`, `mmal`) mit dem
+Standardkernel gegenprüfen (vermutlich Folge der cd-Firmware); Entscheidung, ob der eigene Kernel Standard wird
+(dann `config.txt` wie `tryboot.txt`, Rückweg = drei Zeilen löschen). Kernel-Updates per apt wirken dann nicht mehr.
