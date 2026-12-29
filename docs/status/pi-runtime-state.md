@@ -11,6 +11,12 @@ Reproduzierbarkeit beschreibt [`../../scripts/pi-config/SETUP.md`](../../scripts
 - `throttled=0x0`, keine failed units, `/media/root-ro` ro, Stick 2,7 GB belegt, 106 GB frei.
 - Alle Fahrt-Logs gepackt. Repo-Kopien der Overlay-Dateien sind identisch mit dem Unterbau.
 
+**Nachtrag 2026-12-29 (ras5, Bootzeit):** ras5 läuft von einer neuen 64-GB-Karte (SK64G, Klon der SK128 mit
+gleichen IDs, p2 16 GiB, p3 43,1 GiB; alte Karte = Rückfall). initramfs ohne Plymouth (`MODULES=list`, 7,4 MB).
+**Dash ohne Desktop:** Standardziel `multi-user.target`, Backend+Dash über `mx5-dash.service` per KMSDRM, lightdm
+nur noch als Rückfall (`sudo systemctl start lightdm`). Strom → erstes Dash-Bild ~23,5 s (früher ~27 s im Auto).
+Bootzeiten je Start: `canlogs/repo/scripts/boot_timing.log`. Details: SETUP.md „Dash ohne Desktop“, Logbuch 29.12.
+
 **Nachtrag 2026-11-30 (abends):** `deployed` = `71afe44` (Branch `dash2-2026-11-30`, Fast-Forward von `8ccaf4f`, noch
 nicht in `main`). Neu: **Dash 2** (`dash2_gui.py`, skaliert mit der Fenstergröße, ohne Testmodus) startet per
 `canlogs-autostart.sh` (SD-Basis aktualisiert, danach Neustart 20:42, `/media/root-ro` wieder ro). Neue Symlinks

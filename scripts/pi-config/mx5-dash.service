@@ -1,0 +1,27 @@
+# Backend + Dash direkt per SDL2/KMSDRM, ohne lightdm/labwc/Xwayland (seit 29.12.2026, ras5).
+# Spart ~6 s bis zum ersten Bild. Standardziel ist dafuer multi-user.target (lightdm startet nicht).
+# Rueckfall-Desktop: "sudo systemctl start lightdm" - Conflicts stoppt diesen Dienst, der labwc-Autostart
+# startet Backend+Dash dann wie frueher. Dauerhaft zurueck: systemctl set-default graphical.target und
+# diesen Dienst disablen (in der Basis per overlayroot-chroot, siehe SETUP.md).
+[Unit]
+Description=MX-5 Backend + Dash direkt per KMS (ohne Desktop)
+RequiresMountsFor=/home/pi/canlogs
+# Nur nach dem Splash-Start; kein systemd-user-sessions (nur fuer Logins, kostete ~1,8 s).
+After=plymouth-start.service
+Conflicts=display-manager.service
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/canlogs
+Environment=HOME=/home/pi MX5_KMS=1 SDL_VIDEODRIVER=kmsdrm KIVY_WINDOW=sdl2 KCFG_GRAPHICS_SHOW_CURSOR=0
+# Plymouth haelt sonst das Display (DRM-Master); Splash bleibt stehen bis zum ersten Dash-Bild.
+ExecStartPre=+-/usr/bin/plymouth quit --retain-splash
+ExecStart=/usr/local/bin/canlogs-autostart.sh
+Restart=always
+RestartSec=2
+# Beim Boot konkurriert Kivy mit vielen Diensten um CPU/SD (5 s statt 2,3 s bis zum Bild).
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target
