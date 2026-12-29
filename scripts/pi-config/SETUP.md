@@ -192,6 +192,22 @@ erstes Bild −1,2 s. **Nach einem Mesa-Update im System neu bauen** (Version im
 umbenennen, dann läuft das Dash mit dem System-Mesa. Prüfen: `sudo grep -c LLVM /proc/$(pgrep -f dash2_gui.py$)/maps`
 muss 0 sein.
 
+### Eigener Kernel ohne initramfs (ras5, seit 2026-12-30)
+
+ras5 startet `kernel8-ras5.img` (6.12.119-ras5, ungepackt, Konfiguration `ras5-kernel.config`) mit
+`cmdline-ras5.txt` und ohne initramfs. Das Overlay-Root baut `ras5-overlay-init` auf (Basis: `/usr/sbin/`, braucht
+`/etc/fstab.ras5-overlay` und leere Ordner `/media/root-ro`, `/media/root-rw`). Spart ~4,3 s.
+- **Rückweg:** die Zeilen `kernel=`, `cmdline=`, `auto_initramfs=0` am Ende von `config.txt` löschen. Einmalig den
+  Standardkernel testen: `sudo reboot "0 tryboot"` (`tryboot.txt` = alte config).
+- **Bauen** (Notebook, `~/build/ras5-kernel`): Quelle raspberrypi/linux auf dem Commit des Pi-Pakets
+  (`/usr/share/doc/linux-image-*/changelog.Debian.gz`), `cp ras5-kernel.config out-ras5/.config`,
+  `make -C src O=$PWD/out-ras5 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig Image modules`,
+  Module mit `modules_install INSTALL_MOD_PATH=… INSTALL_MOD_STRIP=1` und **nach `usr/lib/modules`** legen.
+- **Achtung:** nie per `tar -C /` in die Basis entpacken: GNU tar ersetzt die Symlinks `/lib`, `/sbin` durch Ordner,
+  dann bootet nichts mehr (30.12. passiert, Reparatur `ras5-repair-usrmerge.sh` an der Karte im Notebook). Dateien
+  unter `usr/…` ablegen und `--keep-directory-symlink` setzen.
+- Kernel-Updates per apt ändern nur `kernel8.img`/`initramfs8` (ungenutzt). Für Sicherheits-Updates neu bauen.
+
 ## Log-Stick-Prüfung beim Boot (seit 2026-11-18)
 
 Anlass: Am 18.11. morgens fehlte der Stick beim Boot. Das Display war schwarz mit Mauszeiger, nichts wurde

@@ -59,9 +59,3 @@ disable_splash=1
 start_file=start4cd.elf
 fixup_file=fixup4cd.dat
 gpu_mem=16
-
-[all]
-# Eigener ras5-Kernel (ungepackt, ohne initramfs), siehe scripts/pi-config/SETUP.md
-kernel=kernel8-ras5.img
-cmdline=cmdline-ras5.txt
-auto_initramfs=0

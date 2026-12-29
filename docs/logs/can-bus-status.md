@@ -8876,3 +8876,11 @@ failed units, WLAN da, fsck sauber (rc=0). **Zusammen −4,3 s: Strom → Dash g
 **Offen:** CANable (gs_usb) und Handy-GPS (rfcomm) nur im Auto prüfbar; VCHI-Meldungen (`vc_sm_cma`, `mmal`) mit dem
 Standardkernel gegenprüfen (vermutlich Folge der cd-Firmware); Entscheidung, ob der eigene Kernel Standard wird
 (dann `config.txt` wie `tryboot.txt`, Rückweg = drei Zeilen löschen). Kernel-Updates per apt wirken dann nicht mehr.
+
+**Nachtrag 30.12. ~00:30 (Nutzerentscheid): eigener Kernel ist Standard.** `config.txt` hat am Ende
+`kernel=kernel8-ras5.img`, `cmdline=cmdline-ras5.txt`, `auto_initramfs=0` (Sicherung
+`canlogs/archiv/config.txt.vor-eigenkernel-2026-12-30`, Repo: `scripts/pi-config/config-ras5.txt`). `tryboot.txt` ist
+jetzt umgekehrt der **Standardkernel** (`sudo reboot "0 tryboot"` startet einmalig den alten Kernel zum Vergleich).
+4 normale Reboots: Reboot→Kernel 11,31–11,50 s, erstes Bild 8,1–8,2 s, 0 pageflip-Fehler nach 30 s, WLAN verbunden,
+keine failed units. Gegenprobe Standardkernel per tryboot: 14,62 s / 9,3 s, dieselben 6 VCHI-Meldungen
+(`vc_sm_cma`/`mmal`) → kommen von der cd-Firmware, nicht vom eigenen Kernel. Offen: CANable und Handy-GPS im Auto.
