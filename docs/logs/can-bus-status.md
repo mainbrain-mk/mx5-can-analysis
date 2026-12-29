@@ -8737,3 +8737,50 @@ fehlten. Früher hat der Splash die Konsole verdeckt. Behoben: die Skripte (dazu
 `dpkg-divert` aus `scripts/` heraus, initramfs neu gebaut (keine Plymouth-Dateien mehr, 7,4 MB), Neustart sauber,
 Zeiten unverändert (erstes Bild 11,0 s). Die Kernel-Zeilen „supply … not found, using dummy regulator“ (PCIe,
 Bluetooth) sind harmlos und waren immer da. Alte initramfs: `canlogs/archiv/initramfs8.mit-plymouth-skripten-2026-12-29`.
+
+## ras5: Firmware und Systemstart weiter optimiert (2026-12-29, ~20:30–21:16)
+
+Messmethode ohne `vclog` (geht mit der abgespeckten Firmware nicht): Laptop-Zeit des Reboot-Befehls bis Kernelstart
+(Laptop-Uhr beim ersten SSH-Kontakt minus `/proc/uptime`). Enthält das Herunterfahren, A/B-Vergleiche je 2–3 Reboots.
+
+**Firmware (`config.txt`, Sicherung `canlogs/archiv/config.txt.vor-runde1-2026-12-29`):**
+- `dtparam=audio=off`, `display_auto_detect=0`, `disable_splash=1`, **`start_file=start4cd.elf`,
+  `fixup_file=fixup4cd.dat`, `gpu_mem=16`** (abgespeckte GPU-Firmware; das Bild macht vc4-kms im Kernel, keine
+  Video-/Kamerafunktionen nötig). Reboot→Kernel 13,99 s gegen 14,25 s mit Standard-Firmware, also −0,26 s. Nachteil:
+  `vclog` liefert nichts mehr; für Firmware-Diagnose die drei Zeilen auskommentieren.
+- **Ungepackter Kernel** getestet: 14,17 s, also schlechter (28 MB lesen > 10 MB lesen + entpacken). Zurück auf gzip.
+- `boot_delay` war schon 0.
+- **Bootloader** 2026-05-17 → 2026-09-23, `NET_INSTALL_AT_POWER_ON=0` (Sicherung der alten Einstellungen
+  `canlogs/archiv/eeprom-config-vor-2026-12-29.txt`). Beim Reboot kein messbarer Unterschied, wirkt nur beim
+  Einschalten (bis ~0,5 s, dort nicht gemessen). Update-Reste (`pieeprom.upd/.sig`, `RECOVERY.000`) von Hand
+  gelöscht, weil `rpi-eeprom-update.service` abgeschaltet ist.
+
+**Was beim Boot wirklich bremst (Page-Cache-Trace, `trace_event=filemap:mm_filemap_add_to_page_cache`, ein Boot):**
+2,5–11,5 s werden 212 MB gelesen, die Karte läuft dabei mit ~40 MB/s am Anschlag (Boot-Sonde: iowait hoch, CPU 1–5 %).
+Python (Dash/Backend/GPS) liest 112 MB, davon **libLLVM 52,6 MB** und libgallium 12,1 MB. Mesa lädt LLVM immer mit,
+obwohl V3D es nicht braucht. Dazu WLAN-Kette ~25 MB, udev ~12 MB, alsactl 5,9 MB, sshd 4,2 MB. Ein kalter
+Dash-Neustart im Leerlauf liest nur ~40 MB (3,3 s), `read_ahead_kb` ändert daran nichts.
+Mesa-Optimierungen: `fincore` ist auf overlayfs unbrauchbar (meldete Chromium/Firefox als „im Cache“).
+
+**Systemstart:**
+- `mx5-dash.service` jetzt `Type=notify` (`NotifyAccess=all`, `TimeoutStartSec=30`), `dash_gui._sd_notify_ready()`
+  meldet READY=1 beim ersten Bild. NetworkManager, wpa_supplicant, ssh, avahi-daemon haben das Drop-in
+  `after-mx5-dash.conf` (`After=mx5-dash.service`). `alsa-restore`/`alsa-state` maskiert (Audio aus).
+  Ergebnis: erstes Bild **10,4–10,8 s** statt 11,0 s.
+- **Fehler unterwegs:** `bluetoothctl` (vom Pi-Status-Thread aufgerufen) erbte `NOTIFY_SOCKET` und meldete beim Beenden
+  STOPPING=1. systemd hielt den Dienst darauf für „stoppt“ (stop-sigterm ohne Job), das Herunterfahren hing ~70 s.
+  Behoben: dash_gui nimmt `NOTIFY_SOCKET` beim Import aus der Umgebung, das Backend startet mit `env -u NOTIFY_SOCKET`.
+  Commits `d391b4c`, `4976e71`, deployt.
+- Nebenwirkung: Herunterfahren ~0,7 s länger (systemd stoppt jetzt erst WLAN/SSH, dann das Dash), gesamt ~2,7 s,
+  weit unter den ~10 s der Kondensator-USV.
+- **Vorladen verworfen:** genau die vom Trace gelesenen Bereiche (87 MB, 209 Dateien) per `posix_fadvise(WILLNEED)` ab
+  3,1 s. Kivy wurde schneller (3,6 statt 5,6 s), aber das Einhängen von p3 rutschte von 4,6 auf 6,1 s, erstes Bild
+  netto 10,2–10,7 s. Mit BFQ und Idle-Klasse schlechter (11,0–11,4 s). Die Karte ist der Engpass, Vorladen ändert nur
+  die Reihenfolge. Wieder ausgebaut, Boot-Sonde ebenfalls.
+- `test_dash2_gui.py` schlug einmal mit `test_sim_loop_replays_whole_log_until_stopped` fehl („Prozessgruppe lebt nach
+  stop() noch“), danach 3/3 grün mit altem und neuem Stand. Zeitabhängiger Test, nicht durch die Änderung.
+
+**Stand:** Reboot: Kernel bei ~12 s, erstes Bild 10,4–10,8 s danach. Einschalten → erstes Bild ≈ **22,5–23 s**
+(Morgen: ~27 s im Auto). Was jetzt noch viel bringen würde, braucht Hardware oder Eigenbau: Mesa ohne LLVM
+(~65 MB weniger lesen, eigener Paketbau bei jedem Update), Pi 5 (Firmware 2–3 s statt ~12 s), Pi nach Zündung aus
+weiterlaufen lassen (Dauerplus).

@@ -166,6 +166,19 @@ mit). Standardziel `multi-user.target`, lightdm startet also nicht. Erstes Bild 
 - Nach Änderungen per `overlayroot-chroot` bleibt `/media/root-ro` oft rw. Der nächste Boot spielt dann in der
   initramfs das Root-Journal nach und ist einmalig ~3 s langsamer, das ist kein Befund.
 
+### Weitere Boot-Optimierungen ras5 (2026-12-29 abends)
+
+- `config.txt` (Ende, `[all]`): `disable_splash=1`, `start_file=start4cd.elf`, `fixup_file=fixup4cd.dat`,
+  `gpu_mem=16` (abgespeckte GPU-Firmware, −0,26 s; dann geht `vclog` nicht). Oben `dtparam=audio=off`,
+  `display_auto_detect=0`. Kernel bleibt gzip (ungepackt war langsamer).
+- Bootloader 2026-09-23, `NET_INSTALL_AT_POWER_ON=0` (`rpi-eeprom-config --apply`, danach `pieeprom.upd/.sig` und
+  `RECOVERY.000` von Hand löschen, weil `rpi-eeprom-update.service` aus ist).
+- `mx5-dash.service` ist `Type=notify`. `after-mx5-dash.conf` (dieser Ordner) liegt als
+  `/etc/systemd/system/{NetworkManager,wpa_supplicant,ssh,avahi-daemon}.service.d/after-mx5-dash.conf` in der Basis.
+  `alsa-restore`/`alsa-state` maskiert. Kein Dienst im Dash-Cgroup darf `NOTIFY_SOCKET` erben (bluetoothctl meldet
+  sonst STOPPING=1).
+- Kommt kein Dash-Bild (Display ab), starten WLAN/SSH erst nach dem 30-s-Timeout.
+
 ## Log-Stick-Prüfung beim Boot (seit 2026-11-18)
 
 Anlass: Am 18.11. morgens fehlte der Stick beim Boot. Das Display war schwarz mit Mauszeiger, nichts wurde
