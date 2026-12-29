@@ -11,7 +11,12 @@ After=plymouth-start.service
 Conflicts=display-manager.service
 
 [Service]
-Type=simple
+# notify: dash_gui._sd_notify_ready() meldet READY=1 beim ersten Bild. NetworkManager, wpa_supplicant, ssh und
+# avahi haben per Drop-in After=mx5-dash.service (pi-config/after-mx5-dash.conf) und starten erst danach, damit sie
+# beim Boot nicht mit dem Dash um die SD-Karte konkurrieren. Kommt kein Bild (Display ab), geht es nach 30 s weiter.
+Type=notify
+NotifyAccess=all
+TimeoutStartSec=30
 User=pi
 WorkingDirectory=/home/pi/canlogs
 Environment=HOME=/home/pi MX5_KMS=1 SDL_VIDEODRIVER=kmsdrm KIVY_WINDOW=sdl2 KCFG_GRAPHICS_SHOW_CURSOR=0
