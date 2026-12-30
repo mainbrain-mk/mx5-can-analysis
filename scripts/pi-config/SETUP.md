@@ -146,6 +146,68 @@ Einmalig für Dash 2: Symlinks `canlogs/dash2_gui.py` und `canlogs/test_dash2_gu
 `canlogs-autostart.sh` neu nach `/usr/local/bin/` (Rezept im nächsten Abschnitt). Fenster statt Vollbild zum
 Testen: `MX5_FULLSCREEN=0`, Größe aus `~/.kivy/config.ini` (`[graphics] width/height`).
 
+## Dash ohne Desktop: `mx5-dash.service` (ras5, seit 2026-12-29)
+
+Backend + Dash starten nicht mehr aus dem labwc-Autostart, sondern als systemd-Dienst direkt nach dem Einhängen von
+`/home/pi/canlogs`, Bild per **SDL2/KMSDRM** ohne lightdm/labwc/Xwayland (das Kivy-Wheel bringt SDL 2.30.7 mit KMSDRM
+mit). Standardziel `multi-user.target`, lightdm startet also nicht. Erstes Bild 10,9–11,0 s nach Kernelstart statt
+14,3 s, ~100 MB weniger RAM.
+- `mx5-dash.service` (dieser Ordner) nach `/etc/systemd/system/`, `enable`, `systemctl set-default multi-user.target`.
+  Läuft als `pi`, `Nice=-5`, setzt `MX5_KMS=1 SDL_VIDEODRIVER=kmsdrm KIVY_WINDOW=sdl2 KCFG_GRAPHICS_SHOW_CURSOR=0`,
+  beendet vorher Plymouth (`plymouth quit --retain-splash`, sonst hält es das Display). ExecStart ist dasselbe
+  `canlogs-autostart.sh` (mit `MX5_KMS` ohne DISPLAY/WAYLAND und ohne zenity). Dash-1-Umschaltung bleibt gleich.
+- **Kein** `After=systemd-user-sessions.service`: kostete 1,8 s, nur für Logins nötig.
+- `/etc/udev/rules.d/60-triggerhappy.rules` → `/dev/null` (triggerhappy ist aus, die Regel lief bei jedem
+  Eingabegerät mit Fehler).
+- **Rückfall-Desktop:** `sudo systemctl start lightdm`. `Conflicts=display-manager.service` stoppt den Dienst, der
+  labwc-Autostart startet Backend+Dash wie früher. Zurück: `sudo systemctl stop lightdm; sudo systemctl start
+  mx5-dash`. Beides am 29.12. getestet. Dauerhaft zurück (in der Basis): `systemctl set-default graphical.target`,
+  `systemctl disable mx5-dash`.
+- Nach Änderungen per `overlayroot-chroot` bleibt `/media/root-ro` oft rw. Der nächste Boot spielt dann in der
+  initramfs das Root-Journal nach und ist einmalig ~3 s langsamer, das ist kein Befund.
+
+### Weitere Boot-Optimierungen ras5 (2026-12-29 abends)
+
+- `config.txt` (Ende, `[all]`): `disable_splash=1`, `start_file=start4cd.elf`, `fixup_file=fixup4cd.dat`,
+  `gpu_mem=16` (abgespeckte GPU-Firmware, −0,26 s; dann geht `vclog` nicht). Oben `dtparam=audio=off`,
+  `display_auto_detect=0`. Kernel bleibt gzip (ungepackt war langsamer).
+- Bootloader 2026-09-23, `NET_INSTALL_AT_POWER_ON=0` (`rpi-eeprom-config --apply`, danach `pieeprom.upd/.sig` und
+  `RECOVERY.000` von Hand löschen, weil `rpi-eeprom-update.service` aus ist).
+- `mx5-dash.service` ist `Type=notify`. `after-mx5-dash.conf` (dieser Ordner) liegt als
+  `/etc/systemd/system/{NetworkManager,wpa_supplicant,ssh,avahi-daemon}.service.d/after-mx5-dash.conf` in der Basis.
+  `alsa-restore`/`alsa-state` maskiert. Kein Dienst im Dash-Cgroup darf `NOTIFY_SOCKET` erben (bluetoothctl meldet
+  sonst STOPPING=1).
+- Kommt kein Dash-Bild (Display ab), starten WLAN/SSH erst nach dem 30-s-Timeout.
+- `getty-tty1-no-reset.conf` (dieser Ordner) als `/etc/systemd/system/getty@tty1.service.d/no-reset.conf`: getty
+  startet jetzt nach dem Dash und darf tty1 nicht mehr zurücksetzen, sonst übernimmt die Textkonsole das Display
+  (Dash-Log: `Could not queue pageflip: -22`).
+
+### Mesa ohne LLVM fürs Dash (ras5, seit 2026-12-29)
+
+`/home/pi/canlogs/mesa-nollvm` = Mesa 24.2.8-1~bpo12+rpt5 (gleiche Version wie das System) ohne LLVM, nur v3d/vc4.
+Bauen mit `mesa-nollvm-build.sh` (dieser Ordner, auf dem Pi als pi, ~20 min, Dash dabei anhalten:
+`sudo systemctl stop mx5-dash`). `canlogs-autostart.sh` setzt im KMS-Zweig nur fürs Dash `LD_LIBRARY_PATH`,
+`LIBGL_DRIVERS_PATH`, `__EGL_VENDOR_LIBRARY_FILENAMES`, wenn der Ordner da ist. Spart beim Boot ~65 MB Lesen,
+erstes Bild −1,2 s. **Nach einem Mesa-Update im System neu bauen** (Version im Skript anpassen), oder den Ordner
+umbenennen, dann läuft das Dash mit dem System-Mesa. Prüfen: `sudo grep -c LLVM /proc/$(pgrep -f dash2_gui.py$)/maps`
+muss 0 sein.
+
+### Eigener Kernel ohne initramfs (ras5, seit 2026-12-30)
+
+ras5 startet `kernel8-ras5.img` (6.12.119-ras5, ungepackt, Konfiguration `ras5-kernel.config`) mit
+`cmdline-ras5.txt` und ohne initramfs. Das Overlay-Root baut `ras5-overlay-init` auf (Basis: `/usr/sbin/`, braucht
+`/etc/fstab.ras5-overlay` und leere Ordner `/media/root-ro`, `/media/root-rw`). Spart ~4,3 s.
+- **Rückweg:** die Zeilen `kernel=`, `cmdline=`, `auto_initramfs=0` am Ende von `config.txt` löschen. Einmalig den
+  Standardkernel testen: `sudo reboot "0 tryboot"` (`tryboot.txt` = alte config).
+- **Bauen** (Notebook, `~/build/ras5-kernel`): Quelle raspberrypi/linux auf dem Commit des Pi-Pakets
+  (`/usr/share/doc/linux-image-*/changelog.Debian.gz`), `cp ras5-kernel.config out-ras5/.config`,
+  `make -C src O=$PWD/out-ras5 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig Image modules`,
+  Module mit `modules_install INSTALL_MOD_PATH=… INSTALL_MOD_STRIP=1` und **nach `usr/lib/modules`** legen.
+- **Achtung:** nie per `tar -C /` in die Basis entpacken: GNU tar ersetzt die Symlinks `/lib`, `/sbin` durch Ordner,
+  dann bootet nichts mehr (30.12. passiert, Reparatur `ras5-repair-usrmerge.sh` an der Karte im Notebook). Dateien
+  unter `usr/…` ablegen und `--keep-directory-symlink` setzen.
+- Kernel-Updates per apt ändern nur `kernel8.img`/`initramfs8` (ungenutzt). Für Sicherheits-Updates neu bauen.
+
 ## Log-Stick-Prüfung beim Boot (seit 2026-11-18)
 
 Anlass: Am 18.11. morgens fehlte der Stick beim Boot. Das Display war schwarz mit Mauszeiger, nichts wurde
@@ -368,6 +430,22 @@ danach die Datei `/etc/NetworkManager/system-connections/wireless.nmconnection` 
 "cat > …; chmod 600 …"` in die Basis (mit `cmp` geprüft, Inhalt nie ausgegeben). Nach Neustart verbindet `wireless` von selbst.
 Gotcha: `pkill -f <muster>` per `ssh '…'` trifft die eigene Sitzung, wenn das Muster in deren Befehlszeile steht –
 `[r]espawn.sh`-Schreibweise oder Skriptdatei nehmen.
+
+**Neue SD-Karte (29.12.2026):** 64-GB-Karte mit ~140 MB/s statt der SK128 (~2 MB/s). Läuft seit 29.12. 19:31, Linux liest
+46 MB/s; die Firmware-Phase (14 s bis zum Kernel) blieb gleich, siehe Logbuch 29.12. Geklont mit `ras5-clone-sd.sh` (dieser Ordner, am Laptop mit sudo, ras5 läuft und wird
+per SSH gelesen): p1 512 MiB, p2 System **16 GiB** (5,1 GB belegt), p3 Daten 43,1 GiB, gleiche Disk-ID `0x14ea3e4a`
+und gleiche UUIDs/Labels, darum `cmdline.txt`/`fstab` unverändert. System aus `/media/root-ro` (ohne Altkopie
+`canlogs-sd`), Prüflauf danach leer bis auf zwei Applogs. Die alte SK128 bleibt unverändert als Rückfall.
+
+**initramfs ohne Plymouth (29.12.2026, Bootzeit −1,2 s):** in der Basis Plymouth-Hook per
+`dpkg-divert --local --rename --divert /usr/share/initramfs-tools/plymouth-hook.ras5-disabled --add
+/usr/share/initramfs-tools/hooks/plymouth`, `/etc/initramfs-tools/conf.d/90-ras5-modules-list` mit `MODULES=list` +
+`FSTYPE=ext4` (`MODULES=dep` scheitert im overlayroot-chroot), `/etc/initramfs-tools/modules` + `overlay i2c-bcm2835
+rtc-ds1307`. initramfs 13,9 → 7,4 MB. Neu bauen (auch nach Kernel-Update) mit gebundenem `/boot/firmware` wie im
+Abschnitt apt-Updates. Seit 29.12. abends zusätzlich die drei Plymouth-Skripte der initramfs umgeleitet
+(`scripts/{init-premount,init-bottom,panic}/plymouth` → `/usr/share/initramfs-tools/plymouth-<ordner>.ras5-disabled`),
+sonst meldet die Konsole beim Start dreimal „plymouthd/plymouth: not found“. Rückweg: alle vier Umleitungen mit
+`--remove` aufheben, conf.d-Datei löschen, neu bauen.
 
 **Offen, bevor ras5 car im Auto ersetzt:**
 1. Fahrtzustand von car übernehmen: `fuel_ledger.jsonl` (11.12. erledigt: car-Tankbuch + ras5-Einträge), `fuel_state.json` (11.12. gleicher Stand wie car), `pcm_campaign/` (11.12. erledigt).

@@ -11,6 +11,12 @@ Reproduzierbarkeit beschreibt [`../../scripts/pi-config/SETUP.md`](../../scripts
 - `throttled=0x0`, keine failed units, `/media/root-ro` ro, Stick 2,7 GB belegt, 106 GB frei.
 - Alle Fahrt-Logs gepackt. Repo-Kopien der Overlay-Dateien sind identisch mit dem Unterbau.
 
+**Nachtrag 2026-12-29 (ras5, Bootzeit):** ras5 läuft von einer neuen 64-GB-Karte (SK64G, Klon der SK128 mit
+gleichen IDs, p2 16 GiB, p3 43,1 GiB; alte Karte = Rückfall). initramfs ohne Plymouth (`MODULES=list`, 7,4 MB).
+**Dash ohne Desktop:** Standardziel `multi-user.target`, Backend+Dash über `mx5-dash.service` per KMSDRM, lightdm
+nur noch als Rückfall (`sudo systemctl start lightdm`). Strom → erstes Dash-Bild ~17 s (früher ~27 s im Auto; seit 30.12. eigener Kernel 6.12.119-ras5 ohne initramfs, SETUP.md); seit 21:45 nutzt das Dash ein eigenes Mesa ohne LLVM (`canlogs/mesa-nollvm`, nach Mesa-Updates neu bauen, SETUP.md). Abends dazu: abgespeckte GPU-Firmware, Bootloader 2026-09-23 ohne Netzwerkinstallation, Dash meldet READY (WLAN/SSH/Avahi starten danach), `deployed` = `4976e71`.
+Bootzeiten je Start: `canlogs/repo/scripts/boot_timing.log`. Vom Nutzer am Display bestätigt (29.12.), erste Fahrt offen. Details: SETUP.md „Dash ohne Desktop“, Logbuch 29.12.
+
 **Nachtrag 2026-11-30 (abends):** `deployed` = `71afe44` (Branch `dash2-2026-11-30`, Fast-Forward von `8ccaf4f`, noch
 nicht in `main`). Neu: **Dash 2** (`dash2_gui.py`, skaliert mit der Fenstergröße, ohne Testmodus) startet per
 `canlogs-autostart.sh` (SD-Basis aktualisiert, danach Neustart 20:42, `/media/root-ro` wieder ro). Neue Symlinks

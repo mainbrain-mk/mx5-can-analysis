@@ -8597,3 +8597,293 @@ prüfen. Laut Nutzer war der Lüfter vermutlich aus. Außen hatte es 7 °C, ras5
 den `pi_info`-Thread gleich beim Start (bisher erst beim ersten Öffnen des Pi-Screens) und hängt an jede 10-s-Statuszeile
 `pi_temp=… drossel=[…] drossel_seit_boot=[…]` an (Unterspannung, Takt begrenzt, gedrosselt, Temperaturgrenze).
 `test_dash2_gui.py` prüft das Format.
+
+## ras5: Bootzeit Zündung an → Dash, Rolle des WLANs (2026-12-29, Schreibtisch, nur gelesen)
+
+Frage des Nutzers: wie lange von Zündung an bis Dash, gerade weil im Auto kein WLAN da ist? Gemessen am Boot
+29.12. 18:03 (Schreibtisch, WLAN da, kein CANable), nichts geändert.
+
+Zeitleiste ab Stromanlegen (Firmware-Log `sudo vclog -m`, dann Monotonuhr + 14,0 s):
+- 0–14,0 s **Bootloader/Firmware**, bevor der Kernel läuft (zählt `systemd-analyze` nicht mit): ~3,8 s bis die SD
+  geöffnet ist, ~2,5 s `initramfs8` (13,9 MB), ~5,4 s `kernel8.img` (10,1 MB). Die Firmware liest die Karte mit
+  ~2,5 MB/s, passt zur langsamen Karte (SK128, ~2 MB/s laut f3probe-Notiz vom 10.12.).
+- +2,7 s Kernel, lightdm 21,1 s, labwc 22,8 s, `canlogs-autostart.sh`/`dash2_gui.py` gestartet 25,8 s,
+  Kivy-Hauptschleife ~30 s, erste Dash-Statuszeile 37 s (10-s-Takt, also obere Schranke).
+- `/home/pi/canlogs` hängt nach 4,3 s fsck bei 24 s, liegt damit knapp nicht auf dem Weg zum Dash.
+
+**WLAN liegt nicht auf dem Weg zum Dash.** `network-online.target` will nur `rpc-statd-notify`; lightdm, labwc,
+Autostart, `can-logger` und `gps-logger` hängen weder an `network-online` noch an `time-sync` (RTC statt NTP).
+`NetworkManager-wait-online` (Timeout 60 s) blockiert nichts davon. `pi_info.py` ruft `nmcli` nur im Thread mit 3-s-Timeout.
+Gegenprobe mit echten Autostarts ohne WLAN: candump-Dateiname → erste Dash-Statuszeile 11–14 s (14.12. 07:39,
+21.12. 08:08, 22.12. 07:56 und 12:00), am Schreibtisch mit WLAN Mount → erste Statuszeile 13 s. Kein Nachteil im Auto erkennbar.
+
+Messfalle wie bei car: ohne CANable meldet `systemd-analyze` 1:33 min (can0-Device-Timeout), nicht maßgeblich.
+Dash 2 schreibt keine `boot_timing.log` (das tat nur `dash_gui.py`), Bootzeiten echter Fahrten fehlen deshalb.
+
+Hebel, nach Wirkung: (1) schnellere SD-Karte (trifft Firmware-Lesen ~8 s und den I/O-gebundenen Userspace);
+(2) `initramfs8` verkleinern (schon `MODULES=dep`, trotzdem 13,9 MB; overlayroot braucht es); (3) Bootloader
+`NET_INSTALL_AT_POWER_ON=1` → 0 (Netzwerkinstallation beim Einschalten, Gewinn ungemessen). Offen, Nutzerentscheid.
+
+## ras5: Klon auf schnellere SD-Karte (2026-12-29, abends)
+
+Nutzer steckte eine 64-GB-Karte (~140 MB/s) in den Laptop-Kartenleser. `scripts/pi-config/ras5-clone-sd.sh` legte sie
+mit gleicher Disk-ID (`0x14ea3e4a`) und gleichen UUIDs/Labels wie die alte SK128 an: p1 512 MiB vfat, p2 rootfs 16 GiB
+(vorher 32 GiB), p3 canlogs 43,1 GiB (`-i 65536`, ohne Lazy-Init). Kopiert per rsync über SSH vom laufenden ras5: Boot
+aus `/boot/firmware`, System aus der schreibgeschützten Basis `/media/root-ro` (ohne `home/pi/canlogs-sd`), Daten aus
+`/home/pi/canlogs` (2,0 GB, ~14 MB/s, durch die alte Karte begrenzt). Prüflauf (rsync -n) danach: Boot und System leer,
+Daten nur `can_backend.log`/`dash2_gui.log` (laufen weiter). Belegung neu: 71 MB / 5,1 GB / 2,0 GB.
+Offen: Karte tauschen, erster Boot, Bootzeit neu messen (`vclog -m`, Monotonuhr).
+
+**Nachtrag 29.12. 19:31, erster Boot von der neuen Karte (SK64G):** läuft sauber (keine failed units, `/media/root-ro`
+ro, p3 rw, Dash/Backend/GPS-Logger aktiv). Linux liest jetzt 46 MB/s (`dd iflag=direct`, DDR50 50 MHz, Busgrenze des
+Pi 4), vorher 5–7 MB/s. Bootzeit (Schreibtisch, mit WLAN, ohne CANable), alt → neu:
+
+| ab Stromanlegen | alte Karte | neue Karte |
+|---|---|---|
+| Kernel startet (Firmware) | 14,0 s | 13,9 s |
+| canlogs gemountet (fsck) | 24,0 s | 19,0 s |
+| labwc | 22,8 s | 21,0 s |
+| Dash-Prozess | 25,8 s | 24,0 s |
+| Kivy-Hauptschleife | ~30 s | ~28 s |
+
+**Korrektur zum Befund oben:** die 14 s Firmware hängen NICHT an der Karte, sie sind mit der schnellen Karte gleich.
+Die Firmware lädt mit ~5 MB/s unabhängig von der Karte, und `kernel8.img` ist gzip (27,8 MB entpackt). Das Entpacken
+erklärt die 3,4 s zwischen „Loaded kernel8.img“ und „Starting ARM“. Gewinn der Karte also nur ~2 s im Userspace.
+Weitere Hebel liegen in der Firmware-Phase (Bootloader 0–3,8 s, `initramfs8` 13,9 MB, Kernel-Entpacken) und sind
+ungetestet. Ein Fehlversuch macht den Pi unbootbar, deshalb nur mit der alten Karte als Rückfall probieren.
+
+## ras5: Firmware-Phase verkürzt, initramfs ohne Plymouth (2026-12-29, abends)
+
+Messungen per `sudo vclog -m` (Zeit ab Einschalten bzw. Reset), Schreibtisch, neue SK64G-Karte:
+- **Reboot statt Stromanlegen:** SD-Öffnen bei 3,3 s statt 3,8 s. Die Netzwerkinstallation des Bootloaders
+  (`NET_INSTALL_AT_POWER_ON=1`) kostet also höchstens ~0,5 s und nur beim Einschalten. Nicht geändert: `--apply`
+  würde zugleich den Bootloader von 2026-05-17 auf 2026-09-23 heben.
+- **Boot-Partition FAT16 mit 32-KiB-Clustern** (statt FAT32/4 KiB): bootet, aber kein Gewinn. Die Firmware liest
+  ~5,7–5,9 MB/s, egal ob Karte oder Clustergröße. Zurück auf FAT32 wie im Image (Inhalt per `diff -r` geprüft).
+  Sicherung `canlogs/archiv/bootfs-stand-2026-12-29b/`.
+- **Also weniger laden:** Die initramfs (13,9 MB) enthielt die komplette Plymouth-Grafik (X11, Cairo, glib,
+  Schriften, DRM/vc4, Sound). Umgesetzt in der Basis per `overlayroot-chroot`:
+  - Plymouth-Hook per `dpkg-divert --local --rename` nach `/usr/share/initramfs-tools/plymouth-hook.ras5-disabled`.
+    Wichtig: außerhalb von `hooks/`, sonst führt initramfs-tools auch `plymouth.disabled` aus (erster Versuch).
+  - `/etc/initramfs-tools/conf.d/90-ras5-modules-list`: `MODULES=list` und `FSTYPE=ext4`. Grund: `MODULES=dep`
+    scheitert im overlayroot-chroot („failed to determine device for /“, Root ist das Overlay). Das hätte auch
+    jedes künftige Kernel-Update auf ras5 abgebrochen. Ohne `FSTYPE` fehlt der fsck-Wrapper in der initramfs.
+  - `/etc/initramfs-tools/modules` + `overlay i2c-bcm2835 rtc-ds1307` (Original `modules.orig-2026-12-29`);
+    ext4 und mmc sind fest im Kernel.
+  - Ergebnis 7,4 MB. Alte initramfs: `canlogs/archiv/initramfs8.mit-plymouth-2026-12-29`.
+- Geprüft nach Neustart: overlayroot aktiv (`/media/root-ro` ro), p3 eingehängt, `overlay`/`rtc_ds1307` geladen,
+  Root-fsck in der initramfs gelaufen (`/run/initramfs/fsck.log`), Uhr = RTC, keine failed units. Der Splash startet
+  jetzt erst aus dem System.
+
+| Reboot, ab Reset | vorher | nachher |
+|---|---|---|
+| initramfs gelesen | 6,6 s | 5,4 s |
+| Kernel startet | 13,3 s | 12,2 s |
+| Kivy-Hauptschleife | ~27 s | ~26 s |
+
+Beim Stromanlegen jeweils ~0,5 s mehr, also Strom → Dash jetzt ~26,5 s (Anfang heute ~30 s).
+Rest der Firmware-Phase: Bootloader 3,3 s, Kernel lesen ~2 s + gzip entpacken 3,4 s. Ein unkomprimierter
+Kernel (27,8 MB bei ~5,9 MB/s ≈ 4,7 s) spart nur ~0,7 s und bräuchte einen Kernel-Update-Hook. Nicht gemacht.
+
+## ras5: echte Auto-Bootzeiten gefunden + Dash ohne Desktop getestet (2026-12-29, spätabends)
+
+- **Bootzeiten aus dem Auto:** `dash2_gui` schreibt die Erstframe-Zeile über `dash_gui._log_first_frame`. Die Datei
+  landet in `canlogs/repo/scripts/boot_timing.log`, weil `__file__` der Repo-Pfad ist, nicht in `canlogs/`. Alle
+  Auto-Starts 15.–27.12. (alte Karte): Dash-Prozess 10,3–12,3 s, **erstes Bild 14,0–16,4 s nach Kernelstart**.
+  Das ist gleich wie am Schreibtisch, also bestätigt: kein WLAN-Effekt. Ausreißer 19.12. 17:36 mit 18,6 s.
+  Neue Karte am Schreibtisch: 14,2–14,4 s. Plus Firmware ~12,7 s (Einschalten) ergibt Strom → Bild ~27 s.
+- **Machbarkeitstest Dash per SDL2/KMSDRM** (`canlogs/archiv/kmstest.sh`): lightdm gestoppt, `dash2_gui.py` als pi
+  mit `SDL_VIDEODRIVER=kmsdrm KIVY_WINDOW=sdl2` gestartet. Das Kivy-Wheel bringt SDL 2.30.7 mit KMSDRM mit.
+  Ergebnis: OpenGL 3.1 V3D, Touch über MTD (`/dev/input/event0`), Hauptschleife läuft, Prozess → erstes Bild
+  **2,3 s statt ~4 s** unter Xwayland. Danach lightdm wieder gestartet, Dash/Backend laufen wie vorher.
+  Das Bild selbst hat niemand angesehen (Schreibtisch, ohne Nutzer).
+
+## ras5: Dash ohne Desktop umgesetzt (2026-12-29, ~20:00–20:20)
+
+Umsetzung nach Nutzerwahl „Dash ohne Desktop“. Neu `scripts/pi-config/mx5-dash.service`, `canlogs-autostart.sh`
+mit `MX5_KMS`-Zweig (Details SETUP.md). In der Basis per `overlayroot-chroot`: Dienst enabled, Standardziel
+`multi-user.target`, triggerhappy-udev-Regel nach `/dev/null`. Altes Startskript: `canlogs/archiv/canlogs-autostart.sh.vor-kms-2026-12-29`.
+
+Messreihe (Reboot, Sekunden ab Kernelstart, `canlogs/archiv/bootmeas.sh`):
+
+| Stand | Dash-Dienst/Prozess | erstes Bild |
+|---|---|---|
+| Desktop (labwc-Autostart), vorher | 10,2 | 14,3 |
+| KMS, mit `After=systemd-user-sessions` | 6,4 | 11,4 |
+| KMS ohne diese Ordnung, `Nice=-5` (Endstand, 5 Boots) | 5,0 | 10,9–11,0 |
+
+Ausreißer: der erste Boot nach einem chroot-Eingriff hängte das Root-Dateisystem erst bei 4,9 s statt 2,0 s ein,
+weil `/media/root-ro` rw geblieben war und die initramfs das Journal nachspielte. Einmalig, kein Befund.
+
+Restzeit Kivy beim Boot 6 s gegen 2,2 s warm und 3,3 s mit kaltem Cache (`drop_caches`). Ursache laut
+`PYTHONPROFILEIMPORTTIME` (ein Boot, danach entfernt): alles ~3,5× langsamer (`dash_gui`-Import 4,1 s statt 1,1 s,
+`kivy.core.window` 2,5 s statt 0,6 s). Der CPU-Regler ist von Anfang an `ondemand`, vc4 ist bei 4,1 s bereit. Es
+ist also Konkurrenz mit den übrigen Boot-Diensten (udevd 4 s CPU, NetworkManager, dbus, ssh …) plus kalter Cache
+(gemappt u. a. libLLVM 112 MB, libgallium 32 MB). Nicht weiter verfolgt: geschätzt höchstens 1–2 s, dafür müssten
+Dienste umsortiert werden.
+
+Rückfall-Desktop getestet (lightdm starten → Dienst stoppt, labwc-Autostart startet Dash; stoppen → Dienst wieder an).
+Gesamtstand Strom → erstes Bild beim Einschalten: ~12,7 s Firmware + ~11 s ≈ **23,5–24 s** (Morgen 29.12.: ~27 s im
+Auto, ~30 s am Schreibtisch). **Offen:** Sichtprüfung mit dem Nutzer am Display (Bild, kein Mauszeiger, Touch/Wischen,
+Sim) und die erste Fahrt.
+
+**Nachtrag 29.12. (Nutzer am Display):** Sichtprüfung bestanden („Alles in Ordnung“): Bild, Touch, Wischen. Offen
+bleibt nur die erste echte Fahrt (Bootzeit aus `boot_timing.log` und Verhalten bei Display-Abriss im KMS-Betrieb).
+
+**Nachtrag 29.12. ~20:25 („not found“ beim Start):** Der Nutzer sah beim Start kurz „not found“-Meldungen auf der
+Konsole. Die Ursache war die Plymouth-Entfernung von vorhin: Der Hook war umgeleitet, die initramfs-Skripte
+`init-premount/plymouth` und `init-bottom/plymouth` waren aber noch drin und riefen `plymouthd`/`plymouth` auf, die
+fehlten. Früher hat der Splash die Konsole verdeckt. Behoben: die Skripte (dazu `panic/plymouth`) ebenfalls per
+`dpkg-divert` aus `scripts/` heraus, initramfs neu gebaut (keine Plymouth-Dateien mehr, 7,4 MB), Neustart sauber,
+Zeiten unverändert (erstes Bild 11,0 s). Die Kernel-Zeilen „supply … not found, using dummy regulator“ (PCIe,
+Bluetooth) sind harmlos und waren immer da. Alte initramfs: `canlogs/archiv/initramfs8.mit-plymouth-skripten-2026-12-29`.
+
+## ras5: Firmware und Systemstart weiter optimiert (2026-12-29, ~20:30–21:16)
+
+Messmethode ohne `vclog` (geht mit der abgespeckten Firmware nicht): Laptop-Zeit des Reboot-Befehls bis Kernelstart
+(Laptop-Uhr beim ersten SSH-Kontakt minus `/proc/uptime`). Enthält das Herunterfahren, A/B-Vergleiche je 2–3 Reboots.
+
+**Firmware (`config.txt`, Sicherung `canlogs/archiv/config.txt.vor-runde1-2026-12-29`):**
+- `dtparam=audio=off`, `display_auto_detect=0`, `disable_splash=1`, **`start_file=start4cd.elf`,
+  `fixup_file=fixup4cd.dat`, `gpu_mem=16`** (abgespeckte GPU-Firmware; das Bild macht vc4-kms im Kernel, keine
+  Video-/Kamerafunktionen nötig). Reboot→Kernel 13,99 s gegen 14,25 s mit Standard-Firmware, also −0,26 s. Nachteil:
+  `vclog` liefert nichts mehr; für Firmware-Diagnose die drei Zeilen auskommentieren.
+- **Ungepackter Kernel** getestet: 14,17 s, also schlechter (28 MB lesen > 10 MB lesen + entpacken). Zurück auf gzip.
+- `boot_delay` war schon 0.
+- **Bootloader** 2026-05-17 → 2026-09-23, `NET_INSTALL_AT_POWER_ON=0` (Sicherung der alten Einstellungen
+  `canlogs/archiv/eeprom-config-vor-2026-12-29.txt`). Beim Reboot kein messbarer Unterschied, wirkt nur beim
+  Einschalten (bis ~0,5 s, dort nicht gemessen). Update-Reste (`pieeprom.upd/.sig`, `RECOVERY.000`) von Hand
+  gelöscht, weil `rpi-eeprom-update.service` abgeschaltet ist.
+
+**Was beim Boot wirklich bremst (Page-Cache-Trace, `trace_event=filemap:mm_filemap_add_to_page_cache`, ein Boot):**
+2,5–11,5 s werden 212 MB gelesen, die Karte läuft dabei mit ~40 MB/s am Anschlag (Boot-Sonde: iowait hoch, CPU 1–5 %).
+Python (Dash/Backend/GPS) liest 112 MB, davon **libLLVM 52,6 MB** und libgallium 12,1 MB. Mesa lädt LLVM immer mit,
+obwohl V3D es nicht braucht. Dazu WLAN-Kette ~25 MB, udev ~12 MB, alsactl 5,9 MB, sshd 4,2 MB. Ein kalter
+Dash-Neustart im Leerlauf liest nur ~40 MB (3,3 s), `read_ahead_kb` ändert daran nichts.
+Nebenbei: `fincore` ist auf overlayfs unbrauchbar (meldete Chromium/Firefox als „im Cache“).
+
+**Systemstart:**
+- `mx5-dash.service` jetzt `Type=notify` (`NotifyAccess=all`, `TimeoutStartSec=30`), `dash_gui._sd_notify_ready()`
+  meldet READY=1 beim ersten Bild. NetworkManager, wpa_supplicant, ssh, avahi-daemon haben das Drop-in
+  `after-mx5-dash.conf` (`After=mx5-dash.service`). `alsa-restore`/`alsa-state` maskiert (Audio aus).
+  Ergebnis: erstes Bild **10,4–10,8 s** statt 11,0 s.
+- **Fehler unterwegs:** `bluetoothctl` (vom Pi-Status-Thread aufgerufen) erbte `NOTIFY_SOCKET` und meldete beim Beenden
+  STOPPING=1. systemd hielt den Dienst darauf für „stoppt“ (stop-sigterm ohne Job), das Herunterfahren hing ~70 s.
+  Behoben: dash_gui nimmt `NOTIFY_SOCKET` beim Import aus der Umgebung, das Backend startet mit `env -u NOTIFY_SOCKET`.
+  Commits `d391b4c`, `4976e71`, deployt.
+- Nebenwirkung: Herunterfahren ~0,7 s länger (systemd stoppt jetzt erst WLAN/SSH, dann das Dash), gesamt ~2,7 s,
+  weit unter den ~10 s der Kondensator-USV.
+- **Vorladen verworfen:** genau die vom Trace gelesenen Bereiche (87 MB, 209 Dateien) per `posix_fadvise(WILLNEED)` ab
+  3,1 s. Kivy wurde schneller (3,6 statt 5,6 s), aber das Einhängen von p3 rutschte von 4,6 auf 6,1 s, erstes Bild
+  netto 10,2–10,7 s. Mit BFQ und Idle-Klasse schlechter (11,0–11,4 s). Die Karte ist der Engpass, Vorladen ändert nur
+  die Reihenfolge. Wieder ausgebaut, Boot-Sonde ebenfalls.
+- `test_dash2_gui.py` schlug einmal mit `test_sim_loop_replays_whole_log_until_stopped` fehl („Prozessgruppe lebt nach
+  stop() noch“), danach 3/3 grün mit altem und neuem Stand. Zeitabhängiger Test, nicht durch die Änderung.
+
+**Stand:** Reboot: Kernel bei ~12 s, erstes Bild 10,4–10,8 s danach. Einschalten → erstes Bild ≈ **22,5–23 s**
+(Morgen: ~27 s im Auto). Was jetzt noch viel bringen würde, braucht Hardware oder Eigenbau: Mesa ohne LLVM
+(~65 MB weniger lesen, eigener Paketbau bei jedem Update), Pi 5 (Firmware 2–3 s statt ~12 s), Pi nach Zündung aus
+weiterlaufen lassen (Dauerplus).
+
+## ras5: Mesa ohne LLVM nur fürs Dash (2026-12-29, ~21:20–21:50)
+
+Anlass: der Page-Cache-Trace (oben) zeigte libLLVM 52,6 MB + libgallium 12,1 MB, die das Dash beim Boot von der
+Karte liest. Mesa lädt LLVM nur für llvmpipe/radeonsi, der V3D-Treiber braucht es nicht.
+
+- **Bau** auf ras5 (`scripts/pi-config/mesa-nollvm-build.sh`): Quellpaket `mesa_24.2.8-1~bpo12+rpt5` aus
+  archive.raspberrypi.com (md5 geprüft, RPi-Patches angewendet), meson `-Dllvm=disabled -Dgallium-drivers=v3d,vc4`
+  (kmsro automatisch), `-Dplatforms=` (nur surfaceless/drm), glvnd, GBM, EGL, GLES2, ohne GLX/Vulkan/Video.
+  Build-Pakete ins RAM-Overlay, -dev auf die installierten Laufzeitversionen gepinnt (libdrm 2.4.123-1~bpo12+1+rpt1 …),
+  Paketlisten/Downloads auf p3. Der erste Lauf mit `MemoryMax=450M` wurde bei Schritt 144 gekillt
+  (`nir_opt_algebraic.py` > 450 MB). Zweiter Lauf mit angehaltenem Dash, 700M, `-j2`, ~20 min, fehlerfrei.
+- **Ergebnis** `/home/pi/canlogs/mesa-nollvm` (18 MB): libEGL_mesa, libgbm, libglapi, `libgallium-24.2.8.so`.
+  Der Dateiname unterscheidet sich von dem des Systems (`…-1~bpo12+rpt5.so`), eine Verwechslung ist also
+  ausgeschlossen. Ohne dri-Ordner: in 24.2 linken EGL/GBM libgallium direkt. NEEDED ohne LLVM/z3/ICU/libxml2.
+- **Einbindung nur fürs Dash** (`canlogs-autostart.sh`, KMS-Zweig): `LD_LIBRARY_PATH`, `LIBGL_DRIVERS_PATH`,
+  `__EGL_VENDOR_LIBRARY_FILENAMES` auf den Ordner, nur wenn `50_mesa.json` dort liegt, sonst System-Mesa. Das
+  System-Mesa, der Desktop-Rückfall und apt-Updates sind unberührt. Geprüft: `/proc/<dash>/maps` enthält nur noch
+  die eigenen Mesa-Libs, kein libLLVM. Kivy meldet V3D 4.2.14.0, OpenGL 3.1 wie vorher.
+- **Messung** (4 Reboots): erstes Bild **9,3–9,4 s** nach Kernelstart (vorher 10,4–10,8), Dash-Prozess bei 5,7 s.
+  `plymouth quit` braucht jetzt meist 0,3–0,9 s vor dem Start. Einschalten → erstes Bild ≈ **21,5 s**.
+- **Pflege:** Nach einem Update des System-Mesa auf eine andere Version passen die eigenen Libs nicht mehr zur
+  System-libdrm/-glvnd. Dann `VER/DEB` in `mesa-nollvm-build.sh` anpassen und neu bauen, oder vorübergehend
+  `mesa-nollvm` umbenennen (das Dash nimmt dann das System-Mesa).
+- **Offen:** Sichtprüfung des Bildes durch den Nutzer (Schriften, Farben, Grafiken) und die erste Fahrt.
+
+## ras5: Dash verschwand nach wenigen Sekunden, Konsolentext sichtbar (2026-12-29, ~21:50–22:02)
+
+Der Nutzer sah nach dem Start kurz das Dash, dann Terminaltext. Das Dash lief weiter (`running`), SDL meldete aber
+dauerhaft `ERROR: Could not queue pageflip: -22`.
+
+**Ursache (nachgestellt):** Seit WLAN/SSH auf das READY des Dashs warten, startet `systemd-user-sessions` (wartet auf
+`network.target`) und damit `getty@tty1` erst bei ~10,4 s, also *nach* dem ersten Dash-Bild. Plymouth hinterlässt tty1
+im Grafikmodus (`--retain-splash`). systemd setzt beim getty-Start tty1 zurück (`TTYReset=yes`,
+`TTYVTDisallocate=yes`), dadurch kommt fbcon zurück aufs Display und die Pageflips des Dashs scheitern. Nachgestellt im
+laufenden Betrieb: `KDSETMODE KD_GRAPHICS` auf tty1, dann `systemctl restart getty@tty1` → sofort neue pageflip-Fehler.
+Vorher lief getty vor dem Dash, deshalb fiel es bei der Sichtprüfung am Abend nicht auf. **Das LLVM-freie Mesa ist
+nicht beteiligt.** Meine Boot-Messungen danach prüften nur „erstes Bild + Dienst läuft“, nicht ob das Bild stehen
+bleibt. Das war die Lücke.
+
+**Lösung:** Drop-in `getty-tty1-no-reset.conf` (`TTYReset=no`, `TTYVTDisallocate=no`) als
+`/etc/systemd/system/getty@tty1.service.d/no-reset.conf` in der Basis. Die Konsolen-Anmeldung auf tty1 bleibt erhalten.
+Verworfen: das Dash auf VT 8 (`chvt 8` im ExecStartPre) hilft auch, kostet aber ~1 s (erstes Bild 10,4 statt 9,3 s).
+Geprüft: Nachstellung 2× ohne neue Fehler; 3 Reboots, 30 s danach 0 neue pageflip-Fehler, erstes Bild 9,3 s,
+keine failed units.
+
+**Merkregel:** Nach Änderungen am Bild-/Startpfad nicht nur das erste Bild messen, sondern ≥30 s danach
+`grep -c pageflip applogs/dash2_gui.log` gegen den Stand vor dem Boot prüfen.
+
+**Nachtrag 29.12. (Nutzer am Display):** Dash bleibt nach dem Start sichtbar, auch mit dem LLVM-freien Mesa.
+Offen bleibt die erste Fahrt (Bootzeit aus `boot_timing.log`, Display-Abriss im KMS-Betrieb).
+
+**Nachtrag 29.12. (Nutzerentscheid):** Den Pi nach Zündung aus weiterlaufen zu lassen ist **keine Option**. Der
+Vorschlag „Pi nach Zündung aus weiterlaufen lassen (Dauerplus)“ weiter oben ist damit gestrichen. Es bleibt beim
+Abschalten 0,5 s nach Zündung aus. Startzeit wird nur über den Kaltstart verbessert.
+
+## ras5: eigener schlanker Kernel ohne initramfs, Test per tryboot (2026-12-29/30, ~23:15–00:25)
+
+**Bau (Notebook):** Quelle = exakt der laufende Kernel (raspberrypi/linux Commit `8f5f2e15`, 6.12.119), Konfiguration
+von ras5 (`/boot/config-6.12.119+rpt-rpi-v8`) als Basis, Cross-Compiler gcc 15 (Ubuntu-Paket). Kernelname
+`6.12.119-ras5`. `localmodconfig` mit der Modulliste vom Schreibtisch plus Fahrt-Hardware (gs_usb, slcan, cdc-acm,
+can-bcm/gw/isotp, rfcomm, hidp, uinput, btusb, exFAT, nls …). Ausgebaut: NFS/SUNRPC, NVMe, KVM, MPTCP, Binder,
+AppArmor (auf ras5 ohnehin aus), RAID/DM, EFI, NUMA, Funktions-Tracing (Trace-Events bleiben), KALLSYMS_ALL,
+SLUB_DEBUG, Bootlogo; Module ungepackt. Fest eingebaut: overlay, i2c-bcm2835, rtc-ds1307.
+Ergebnis: Image **17,9 MB ungepackt** (Standard 24,5 MB, auf der Karte gzip), 109 Module (13 MB).
+Konfiguration: `scripts/pi-config/ras5-kernel.config`.
+
+**Ohne initramfs:** `scripts/pi-config/ras5-overlay-init` (in der Basis `/usr/sbin/`) läuft als PID 1
+(`ro init=/sbin/ras5-overlay-init`): proc/sys einhängen, `e2fsck -p` der Systempartition, tmpfs auf
+`/media/root-rw`, Overlay mit Quelle `overlayroot` und `lowerdir=/media/root-ro`, `pivot_root`, dann systemd.
+Die fstab fürs Overlay (`fstab.ras5-overlay`) ist die von overlayroot erzeugte. Ergebnis wie mit overlayroot
+(gleiche Mounts, `overlayroot-chroot` geht). `run-rpc_pipefs.mount` in der Basis maskiert (kein NFS mehr).
+Boot-Partition: `kernel8-ras5.img`, `cmdline-ras5.txt`, `tryboot.txt` (= config.txt + `kernel=`, `cmdline=`,
+`auto_initramfs=0`). Der Normalstart ist **unverändert**; Test nur per `sudo reboot "0 tryboot"` (einmalig).
+
+**Zwischenfall (mein Fehler):** Das Einspielen per `tar -C / -xf` hat die usrmerge-Symlinks `/lib` und `/sbin` der
+Basis durch echte Ordner ersetzt (GNU tar ersetzt Symlinks auf Ordner ohne `--keep-directory-symlink`). Danach
+fehlten `/sbin/init` und der Lader `/lib/ld-linux-aarch64.so.1`: Panic „Requested init … failed (error -2)“ beim
+tryboot, und auch der alte Kernel bootete nicht mehr. Reparatur an der Karte im Notebook mit
+`scripts/pi-config/ras5-repair-usrmerge.sh` (prüft genau den Fehlerzustand, verschiebt nach `usr/`, setzt die
+Symlinks). Keine Daten verloren. **Regel: nie ins Wurzelverzeichnis der Basis entpacken, Dateien unter `usr/…`
+ablegen und `--keep-directory-symlink` setzen.** Zweiter Fehler beim Prüfen gefunden: `/media/root-ro` und
+`/media/root-rw` fehlten in der Basis (overlayroot legt sie nur im Overlay an), angelegt. Erster Testboot meldete
+`e2fsck rc=8` (sysfs fehlte), behoben.
+
+**Messung (3 tryboots):** Reboot → Kernelstart **11,46–11,60 s** (Standard 14,64–14,72), erstes Bild **8,1–8,2 s**
+nach Kernelstart (9,3), Systempartition bei 0,90 s statt 2,0 s. 30 s nach dem Boot 0 neue pageflip-Fehler, keine
+failed units, WLAN da, fsck sauber (rc=0). **Zusammen −4,3 s: Strom → Dash geschätzt ~17 s** (vorher ~21,5).
+
+**Offen:** CANable (gs_usb) und Handy-GPS (rfcomm) nur im Auto prüfbar; VCHI-Meldungen (`vc_sm_cma`, `mmal`) mit dem
+Standardkernel gegenprüfen (vermutlich Folge der cd-Firmware); Entscheidung, ob der eigene Kernel Standard wird
+(dann `config.txt` wie `tryboot.txt`, Rückweg = drei Zeilen löschen). Kernel-Updates per apt wirken dann nicht mehr.
+
+**Nachtrag 30.12. ~00:30 (Nutzerentscheid): eigener Kernel ist Standard.** `config.txt` hat am Ende
+`kernel=kernel8-ras5.img`, `cmdline=cmdline-ras5.txt`, `auto_initramfs=0` (Sicherung
+`canlogs/archiv/config.txt.vor-eigenkernel-2026-12-30`, Repo: `scripts/pi-config/config-ras5.txt`). `tryboot.txt` ist
+jetzt umgekehrt der **Standardkernel** (`sudo reboot "0 tryboot"` startet einmalig den alten Kernel zum Vergleich).
+4 normale Reboots: Reboot→Kernel 11,31–11,50 s, erstes Bild 8,1–8,2 s, 0 pageflip-Fehler nach 30 s, WLAN verbunden,
+keine failed units. Gegenprobe Standardkernel per tryboot: 14,62 s / 9,3 s, dieselben 6 VCHI-Meldungen
+(`vc_sm_cma`/`mmal`) → kommen von der cd-Firmware, nicht vom eigenen Kernel. Offen: CANable und Handy-GPS im Auto.
+
+**Nachtrag 30.12. (Nutzer):** Handy-GPS per Bluetooth läuft mit dem eigenen Kernel: Das Dash (Simulation) zeigt nach
+dem Koppeln Position und Satellitenzahl. Offen bleibt nur der CANable im Auto (Nutzer testet am 30.12.).

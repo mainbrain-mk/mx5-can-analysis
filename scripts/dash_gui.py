@@ -1927,9 +1927,32 @@ def load_plugins(plugin_dir=PLUGIN_DIR):
 BOOT_TIMING_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "boot_timing.log")
 
 
+# Sofort aus der Umgebung nehmen (wie sd_notify(unset_environment=1)): sonst erben Kindprozesse die Adresse, und
+# bluetoothctl (pi_info) meldet beim Beenden STOPPING=1 - systemd haelt den Dienst dann fuer "stoppt" (29.12.2026).
+_NOTIFY_SOCKET = os.environ.pop("NOTIFY_SOCKET", None)
+
+
+def _sd_notify_ready(addr=None):
+    """Meldet systemd READY=1 (mx5-dash.service, Type=notify, seit 29.12.2026): WLAN/SSH/Avahi starten erst nach dem
+    ersten Dash-Bild, damit sie beim Boot nicht um die SD-Karte konkurrieren. Ohne NOTIFY_SOCKET (Desktop-Rueckfall,
+    Handstart) passiert nichts."""
+    addr = addr or _NOTIFY_SOCKET
+    if not addr:
+        return
+    if addr[0] == "@":
+        addr = "\0" + addr[1:]
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
+        sock.connect(addr)
+        sock.sendall(b"READY=1")
+
+
 def _log_first_frame(*_args):
     """Bootzeit-Messung: haengt eine Zeile 'Prozessstart / erster Frame' (Sekunden seit Boot) an."""
     Window.unbind(on_flip=_log_first_frame)
+    try:
+        _sd_notify_ready()
+    except OSError:
+        pass
     try:
         with open("/proc/self/stat") as fh:
             start = int(fh.read().rsplit(")", 1)[1].split()[19]) / os.sysconf("SC_CLK_TCK")

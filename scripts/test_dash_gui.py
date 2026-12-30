@@ -1001,6 +1001,27 @@ def test_plugin_tick_refreshes_only_visible_plugin_and_closes_it_on_error():
     dash_gui.MX5DashApp._plugin_tick(app, 1 / 30)
     assert Boom.calls == 1 and app._plugin is None and app.sm.current == "status"
 
+def test_sd_notify_ready_sends_ready_and_is_noop_without_socket():
+    import socket
+    assert "NOTIFY_SOCKET" not in os.environ   # beim Import entfernt, Kindprozesse erben es nicht
+    saved = dash_gui._NOTIFY_SOCKET
+    dash_gui._NOTIFY_SOCKET = None
+    try:
+        dash_gui._sd_notify_ready()             # ohne Socket (Handstart/Desktop): nichts
+    finally:
+        dash_gui._NOTIFY_SOCKET = saved
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "notify")
+        srv = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+        srv.bind(path)
+        try:
+            dash_gui._sd_notify_ready(path)
+            srv.settimeout(1)
+            assert srv.recv(64) == b"READY=1"
+        finally:
+            srv.close()
+
+
 if __name__ == "__main__":
     if dash_gui is None:
         print("kein Kivy installiert - dash_gui-Tests uebersprungen")
@@ -1052,4 +1073,5 @@ if __name__ == "__main__":
     test_load_plugins_skips_broken_and_keeps_good_ones()
     test_plugin_screen_shown_until_closed_and_logging_wins()
     test_plugin_tick_refreshes_only_visible_plugin_and_closes_it_on_error()
+    test_sd_notify_ready_sends_ready_and_is_noop_without_socket()
     print("ok")
