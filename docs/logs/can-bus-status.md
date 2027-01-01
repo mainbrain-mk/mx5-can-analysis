@@ -8887,3 +8887,160 @@ keine failed units. Gegenprobe Standardkernel per tryboot: 14,62 s / 9,3 s, dies
 
 **Nachtrag 30.12. (Nutzer):** Handy-GPS per Bluetooth läuft mit dem eigenen Kernel: Das Dash (Simulation) zeigt nach
 dem Koppeln Position und Satellitenzahl. Offen bleibt nur der CANable im Auto (Nutzer testet am 30.12.).
+
+## ras5: Kernel-Updates in der täglichen Aufgabe (2026-12-30, ~17:00)
+
+**Nutzerwunsch:** täglich prüfen, ob es ein Kernel-Update für ras5 gibt; wenn ja neu bauen, einspielen, testen.
+Neu: `scripts/ras5_kernel_update.py` (Ablauf in `scripts/pi-config/SETUP.md`), Schritt 6 der täglichen Aufgabe
+`process-new-mx5-logs`, läuft auch ohne neue Logs. Vergleichsquelle ist `linux-image-rpi-v8` in bookworm, nicht die
+apt-Listen auf dem Pi (dort Stand 10.12.).
+
+**Geprüft:** Kein Update vorhanden (Archiv 6.12.119-1+rpt1 = eingespielt). Probebau desselben Commits `8f5f2e15`:
+12,5 min, Image gleich groß wie das laufende (17 891 336 Byte), dieselben 109 Module, Konfiguration bis auf den Namen
+gleich. Vorprüfung und Boot-Prüfungen laufen gegen den aktuellen Boot von ras5 fehlerfrei.
+
+**Probelauf mit Neustarts (17:07, vom Nutzer freigegeben, `--force`):** Einspielen, tryboot und Umstellung bestanden.
+ras5 läuft jetzt mit `6.12.119-ras5-8f5f2e15` (gleicher Quellstand, neuer Name), erstes Bild 8,2 s bei beiden Starts
+(vorher 8,1). Der vorige Kernel liegt als `kernel8-ras5-old.img` daneben.
+**Nicht geprüft:** der Rückfall auf den alten Kernel (Panic, gescheiterte Prüfung) und der CANable im Auto.
+
+## PCM-Bits Tageslauf 30.12.2026 (Stufe 3, 0378 bei 12 Hz)
+
+Ein Log, `candump-2026-12-30_113419` (ras5, 23 min Motor). Gesundheit sauber: Poller 99,99 %, Lambda/Klopfen 41,8/s, 16 813
+Kampagnen-Anfragen, alle positiv, 0 NRC, keine `pcm_campaign_*`-Warnung, kein Hypothesenverstoß (34 geprüft).
+Kandidatenliste unverändert gegenüber 27.12. (56).
+
+**H-B-13 (0x42B Bit7 gegen 0x0378 B0)** (Scratch `hb1314.py`, `hb13thr.py`, `hb13lag.py`): (a) 34/34 abgetastete Pulse mit
+B0max ≥ 62 (38 Pulse, 4 ohne Abtastung im Fenster), (b) P(Puls | B0 ≥ 60) 350/424 = 0,825, beide erfüllt. Damit 9
+Hotlist-Logs in Folge ohne Verstoß. Pulsbeginn und Übertritt auf ≥ 60 wieder praktisch gleichzeitig (Median −0,02 s, n 30).
+
+| B0 | P(an \| vorher aus) (n) | P(an \| vorher an) (n) |
+|---|---|---|
+| 44–55 | 0,00 (831) | 0,00 (3) |
+| 60–63 | 0,18 (88) | 0,25 (12) |
+| 64–67 | 0,23 (30) | 0,61 (28) |
+| 68–71 | 0,24 (17) | 0,91 (33) |
+| 72–91 | 2/20 | 0,89–1,00 (196) |
+
+**Neu im Register:** H-B-15 (Hysterese: an beim Anstieg über ~60, gehalten ab ~72, aus beim Abfall unter ~60–64) mit
+prüfbarer Vorhersage. Alle Logs bis heute sind Herleitung, Holdout ab der nächsten Fahrt. H-B-13 bleibt Kandidat.
+**Belegt/verworfen:** nichts. DBC und `status/can-open-fields.md` unverändert.
+
+**Datalake heute unvollständig:** `build_datalake.py` lief in das 30-min-Limit der Pipeline. Schema 14 (Kraftstoffskala
+4710, 27.12.) macht alle CAN-Logs neu, eingelesen sind sie bis einschließlich `2026-11-24_163639`; die 106 späteren (25.11.
+bis 30.12.) fehlen. Keine halben Logs, der nächste Bau setzt dort fort. Auswertungen über alle Logs vom 30.12. (Teillast,
+Lenkmodell, Schaltbestzeiten, Kraftkreis, Antrieb) beruhen auf diesem Teilstand. Die PCM-Auswertung nicht, sie liest die candumps.
+
+**Nachtrag 30.12., ~20 Uhr (Nutzer-Ja): Datalake vollständig.** Rest außerhalb der Pipeline gebaut (`run_capped.sh`, 107 Logs in
+19 min): 367 Logs, 1,04 Mrd. Messwerte, Zeilenzahlen je Log stimmen. Kurven/Bremsen/Vibration für 113419 nachgeholt und alle
+Auswertungen über alle Logs neu gerechnet, die Werte aus dem Teilstand sind damit überschrieben. Bestzeit 2→3 wieder 0,82 s
+(27.12.). `data/runs/2026-12-30/report.md` zeigt weiter den Teilstand.
+
+## 10-Zoll-Display (`dash.local`) gehört nicht mehr zum Projekt (2026-12-31)
+
+**Nutzer:** Der Pi mit 10"-Display (`ras8` → `car`, seit heute `dash`) gehört nicht mehr zum Projekt. Seine Aufgaben hat
+`ras5` mit 7"-Display übernommen. Status-Dokumente, SETUP.md und Plugin-Anleitung sind darauf umgestellt. Reine
+Doku-Änderung, ras5 war dabei nicht erreichbar, die Angaben zu ras5 stammen aus diesem Logbuch und SETUP.md.
+Noch auf `dash.local` steht der Standard von `MX5_DASH_HOST` in `spreewaldring_racing_line_editor.py`.
+
+Die Stände des alten Pi standen bis heute in `status/pi-runtime-state.md`:
+
+> **Stand 2026-10-10, ~23:50** (per SSH geprüft, Pi zu Hause ohne CAN-Adapter, nach dem Stick-Tausch):
+> - Deploy: `deployed` = Kopf von Branch `gzip-hintergrund-2026-10-10` (PR #45, noch nicht in `main`), zuletzt `487d19c` (Dash: Sim-Logliste wird laufend nachgelesen). PR #46 offen.
+> - `throttled=0x0`, keine failed units, `/media/root-ro` ro, Stick 2,7 GB belegt, 106 GB frei.
+> - Alle Fahrt-Logs gepackt. Repo-Kopien der Overlay-Dateien sind identisch mit dem Unterbau.
+>
+> **Nachtrag 2026-11-30 (abends):** `deployed` = `71afe44` (Branch `dash2-2026-11-30`, Fast-Forward von `8ccaf4f`, noch
+> nicht in `main`). Neu: **Dash 2** (`dash2_gui.py`, skaliert mit der Fenstergröße, ohne Testmodus) startet per
+> `canlogs-autostart.sh` (SD-Basis aktualisiert, danach Neustart 20:42, `/media/root-ro` wieder ro). Neue Symlinks
+> `canlogs/dash2_gui.py`, `canlogs/test_dash2_gui.py`. Log: `applogs/dash2_gui.log`. Zurück auf Dash 1:
+> `echo 1 > canlogs/dash_version` + Neustart. Tests auf dem Pi grün (Dash 1 47/47, Dash 2 inkl. Dash-1-Tests).
+> Dash-Plugins: zusätzlich eines ohne Knopf, das sich selbst zeigt (eigenes Repo, nicht hier dokumentiert).
+>
+> **Nachtrag 2026-12-07:** `deployed` = `c7f4ab1` (Branch `pcm-stufe3-2026-12-07`, PR #74, noch nicht in `main`), Fast-Forward von `a5f7789`. PCM-Kampagne **Stufe 3** (Hotlist F443/F465/1985/F462/F4A6/F4A4) nach Freigabe des Nutzers; Rotation pausiert (Stand Gruppe 2 bleibt in `state.json`). Sonst nur DBC-Kommentar und Doku. Kein Neustart nötig: Auto stand (kein `can0`, kein Poller), der `tpms_poller` liest die Konfiguration beim nächsten Start.
+>
+> **Nachtrag 2026-11-22 (spät):** `deployed` = `a58710b`, PCM-Kampagne **Stufe 1** (voller Mode-22-DID-Sweep) nach
+> Freigabe des Nutzers; setzt am Pilotstand an (erste Anfrage DID 0x0300, Block 0x13 erledigt). Erwartet ~80 min
+> Motorlauf über die nächsten Fahrten. Sonst unverändert gegenüber `0cce4fe`.
+>
+> **Nachtrag 2026-11-28 (spät):** `deployed` = `8ccaf4f` (Branch `tankskala-4913-2026-11-28`, PR #68, noch nicht in `main`). Einzige Laufzeitänderung gegenüber `bb39441`: `can_backend.FUEL_STEPS_PER_L` 4985 → 4913 (Tankzähler/Momentanverbrauch). Nur `can_backend.py` neu gestartet (23:50, PID-Kill, respawn), Dash und Poller unverändert; eine laufende Dash-Simulation lief weiter. Tankbuch: die 230 nachberechneten Zeilen mit 4913/l ersetzt (aus `fuel_ledger_backfill.py`), die 132 Live-Zeilen unverändert; Sicherung `canlogs/fuel_ledger.jsonl.bak-4985`. PCM-Kampagne weiter Stufe 2.
+>
+> **Nachtrag 2026-11-22 (abends):** `deployed` = `0cce4fe` (Branch `pcm-bits-2026-11-22`, noch nicht in `main`; enthält
+> den vorher deployten Stand `17fa36b` ECU-Discovery per Merge). Neu: PCM-Kampagne im `tpms_poller.py`, **Stufe 0 (Pilot)**
+> aktiv laut `repo/scripts/pcm_campaign_config.json`: Mode-01-Inventar + DID-Block 0x13xx, höchstens 10 % Zeitanteil,
+> 15 Anfragen/s, Pause bei Handy-Anfragen. Zustand/Ereignisse auf dem Stick unter `canlogs/pcm_campaign/`
+> (`state.json`, `events.log`). Notaus: `touch canlogs/pcm_campaign/STOP` (wirkt binnen 10 s) oder Konfiguration auf
+> `stage: -1` deployen. Vorher auf dem Pi geprüft: Integrationstest auf `vcan9` (SocketCAN), `test_tpms_poller` grün.
+> Dash/Backend nicht neu gestartet (unverändert bis auf die DBC, die erst beim nächsten Start gelesen wird).
+>
+> **Nachtrag 2026-11-18:** Log-Stick-Prüfung beim Boot in der SD-Basis (`canlogs-bootcheck.service`,
+> `/usr/local/bin/canlogs-{bootcheck,autostart}.sh`, Autostart ruft nur noch `canlogs-autostart.sh`, `can-logger` mit
+> `RequiresMountsFor`). Fehlt der Stick, gibt es eine Meldung auf dem Display und Diagnose unter
+> `/var/log/canlogs-bootcheck/`. Nach dem Neustart: keine failed units, `/media/root-ro` ro, Dash-Erstframe 40,1 s. Repo-Kopien
+> in `scripts/pi-config/` identisch mit der Basis. Details SETUP.md, Logbuch 18.11.
+>
+> **Nachtrag 2026-11-06:** `deployed` = Kopf von Branch `gps-bluetooth-2026-11-06` (`16e8cf4`, noch nicht in `main`). Handy per
+> Bluetooth gekoppelt, Schlüssel in der Basisschicht. Nach dem Neustart: keine failed units, `/media/root-ro` ro.
+>
+> **Nachtrag 2026-11-08:** `deployed` = `3eff2b3` (Branch `spreewaldring-streckenmodell-2026-11-07`, noch nicht in `main`):
+> Editor-Simulation aufs Dash, `can_backend.py` lauscht zusätzlich auf UDP 51235. Kivy- und Backend-Tests auf dem Pi grün,
+> Wiedergabe am Display geprüft.
+> **Nachtrag 2026-11-08 (2):** `deployed` = `731d0e8`, nur `can_backend.py` neu gestartet: Motorlast und Drosselklappe aus
+> der Editor-Simulation, am Display geprüft (Teilgas 21 %/Last 28 %, VMAX = Maximum der gesendeten Werte).
+> **Nachtrag 2026-11-08 (3):** `deployed` = `ddb4398`, nur `can_backend.py` neu gestartet: Kupplung aus der Editor-Simulation,
+> am Display geprüft (Ganganzeige navy bei getretener Kupplung).
+>
+> **Hardware**
+>
+> Nachfolger `ras5` (Pi 4B, 0,9 GB) seit 10.12. eingerichtet, noch nicht im Auto, siehe SETUP.md. Pi 4B Rev 1.5 (1,8 GB RAM), Hostname `dash` (bis 31.12.2026 `car`), `pi@dash.local`, Kernel 6.12.115 (seit 06.11.). DS3231-RTC seit 28.09.
+> CANable 2.0 an `can0`, steckt nur im Auto. SD-Karte 64 GB mit overlayroot, also ro und mit RAM-Overlay.
+> `/home/pi/canlogs` liegt seit 10.10. auf einem SanDisk Ultra Flair 128 GB (ext4, Label `canlogs`) im blauen
+> USB-3-Port, `write()` max. 0,02 s. Der alte USB-2.0-Werbestick hing beim Schreiben bis 3 s, er ist als Backup
+> aufbewahrt. candump behält den 16-MiB-Empfangspuffer (~13 s) als Reserve, siehe Logbuch 10.10.
+> Der Pi sitzt auf der Rückseite des 10,1"-Displays („10.1inch LCD Display-H“), Strom kommt im Auto noch von
+> einer Powerbank. Eine USV ist geplant, siehe Logbuch 10.10. „USV-Recherche“.
+
+## PCM-Bits Tageslauf 01.01.2027 (Stufe 3, 0378 bei 12 Hz)
+
+Fünf Logs (ras5): 30.12. `191237`, `192056`, `200141` (5/8/6 min Motor) und 01.01. `161659`, `163934` (13/11 min). Gesundheit
+sauber: Poller 99,92–100,00 %, Lambda/Klopfen 42,1–43,4/s, 29 493 Kampagnen-Anfragen, alle positiv, 0 NRC, keine
+`pcm_campaign_*`-Warnung, kein Verstoß bei den 34 automatisch geprüften Hypothesen. Kandidatenliste unverändert (56).
+
+**H-B-15 (0x42B Bit7, Hysterese auf 0x0378 B0), erster Holdout-Tag** (Scratch `hb15.py`):
+
+| Log | Halten, B0 ≥ 72 (≥ 0,90) | Halten, B0 < 56 (≤ 0,20, gepoolt n ≥ 20) | Einschalten, B0 < 56 (≤ 0,02) |
+|---|---|---|---|
+| 01.01. 161659 (Kaltstart, Kühlmittel 4 °C) | 111/112 | 0/2 | 0/9067 |
+| 01.01. 163934 | 95/95 | 0/2 | 1/7368 |
+| 30.12. abends, 3 Logs (nicht als Holdout gezählt) | 181/182 | 0/3 | 0/11934 |
+
+Teil 1 und 3 sind erfüllt, Teil 2 ist mit n = 4 noch nicht auswertbar. Das eine Einschalten unter 56 (163934, t 506,16 s) liegt
+mitten in einem steilen Anstieg (42 → 55 → 64 → 83), also Abtastversatz. Die Logs vom 30.12. abends liegen nach dem Eintrag,
+aber am Eintragstag; das Register verlangt Logs nach dem 30.12. Stand: Tag 1/3, Kaltstart erledigt, bleibt Hypothese.
+
+**H-B-13** (Scratch `hb1314.py`): (a) überall erfüllt (79/80; der Fehltreffer 163934 t 305,3 s liegt in einer Abtastlücke von
+0x0378). (b) an vier Logs erfüllt (0,747–0,897), an 30.12. `191237` mit 54/78 = 0,692 knapp **verletzt** (Grenze 0,7), kein
+Logfehler erkennbar. Vorhersage nicht gelockert, bleibt Kandidat.
+
+**Belegt/verworfen:** nichts. DBC und `status/can-open-fields.md` unverändert. Kernel ras5: kein Update (6.12.119). Nicht committet.
+
+## Tankstopp 30.12., Intervall N: erste Prüfung der Skala 4710/l (2027-01-01, Angabe des Nutzers)
+
+Nutzerangabe: 30.12. (Tankbuch `refuel` 19:21, 192056) **32,98 l**, als voll gewertet (Tankbuch meldet Sättigung). Dazu im Intervall
+die Teilbetankung vom 27.12. 16:21 mit 10,47 l, zusammen **43,45 l** seit dem Vollstopp 27.12. 11:35.
+
+Zähler 0x420 Byte2 direkt aus den Parquets der sechs Logs 27.12. 113553 bis 30.12. 191237 summiert (Umlauf mod 256): 206 957
+Schritte. Der Kilometerstand ist von Log zu Log lückenlos (175399 → 175879, 480 km), also keine Schätzung nötig. Verbrauch
+9,05 l/100 km.
+
+| Skala | Zähler | Rest gegen getankt |
+|---|---|---|
+| **4710/l** | 43,94 l | **+0,5 l (+1,1 %)** |
+| 4913/l (alt) | 42,12 l | −1,3 l |
+
+Rechnerisch 4763/l. Kette K+L+M+N (28.11. → 30.12., 148,75 l, K–M mit Schätzung): ≈ 4726/l. Nach sechs Intervallen im Minus liegt
+das erste mit 4710 leicht im Plus und innerhalb der Anker-Streuung (±0,8 l). **Skala 4710 bleibt.** N ist von der Herleitung
+(K+L+M) unabhängig, aber ein einzelnes Intervall.
+
+Das Live-Tankbuch hätte 31,81 l erwartet (45,0 − 13,19), 1,2 l zu wenig. Das prüft die Skala nicht: Am 27.12. zählte es noch mit
+4913/l, und der Anker (+0,84 l) sowie der resync auf den Geber (+9,50 statt 10,47 l) haben den Stand verschoben.
