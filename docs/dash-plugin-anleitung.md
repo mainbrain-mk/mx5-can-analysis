@@ -9,10 +9,13 @@ auf den Pi kommt.
 
 Stand: 2026-11-30, Dash 2 (`dash2_gui.py`, Commit `4437900` in `main`).
 
+**Zielgerät (seit 31.12.2026):** Der Pi mit 10"-Display (`dash.local`) gehört nicht mehr zum MX-5-Projekt. Im Auto fährt
+`ras5` mit 7"-Display (1024×600), dort laufen keine Plugins. Diese Anleitung gilt nur für Plugins auf `dash.local`.
+
 ## Worum es geht
 
-- Im Auto hängt ein **10"-Touchdisplay mit 1920×1080** an einem Raspberry Pi (`pi@192.168.0.247`, Hostname
-  `car`). Darauf läuft das **Dash** (Kivy), ein Renncockpit für den MX-5.
+- Ein **10"-Touchdisplay mit 1920×1080** hängt an einem Raspberry Pi (`pi@dash.local`, Hostname
+  `dash`, bis 31.12.2026 `car` im Auto). Darauf läuft das **Dash** (Kivy), ein Renncockpit für den MX-5.
 - Ein **Plugin** ist ein zusätzlicher Vollbild-Screen in diesem Dash, aus einem **eigenen Repo**. Es muss mit dem
   MX-5 nichts zu tun haben. Sein Code kommt nie ins MX-5-Repo (`~/claude`), und das MX-5-Repo wird für ein Plugin
   nicht geändert.
@@ -134,37 +137,37 @@ Erst nach GitHub pushen, damit nichts nur auf dem Pi liegt.
 **Einmalig:**
 
 ```bash
-ssh pi@192.168.0.247 'mkdir -p canlogs/plugins/<name> && cd canlogs/plugins/<name> && git init -q -b deployed && git config receive.denyCurrentBranch updateInstead'
-git remote add car pi@192.168.0.247:/home/pi/canlogs/plugins/<name>
+ssh pi@dash.local 'mkdir -p canlogs/plugins/<name> && cd canlogs/plugins/<name> && git init -q -b deployed && git config receive.denyCurrentBranch updateInstead'
+git remote add dash pi@dash.local:/home/pi/canlogs/plugins/<name>
 ```
 
 **Jedes Mal:**
 
 1. Prüfen, dass keine Fahrt und keine Simulation läuft. Alle drei müssen leer sein:
-   `ssh pi@192.168.0.247 'pgrep -a candump; pgrep -a canplayer; ls /tmp/mx5_sim_active'`
+   `ssh pi@dash.local 'pgrep -a candump; pgrep -a canplayer; ls /tmp/mx5_sim_active'`
 2. Pushen:
 
    ```bash
-   git push car HEAD:deployed
+   git push dash HEAD:deployed
    ```
 
 3. Dash neu starten, denn Plugins werden nur beim Start geladen. `respawn.sh` startet es nach 2 s neu:
 
    ```bash
-   ssh pi@192.168.0.247 'pkill -f "python3 /home/pi/canlogs/dash2_gui.py"'
+   ssh pi@dash.local 'pkill -f "python3 /home/pi/canlogs/dash2_gui.py"'
    ```
 
    **Nicht** `pkill -f dash2_gui.py`: Das trifft auch die Überwachungsschleife.
-4. Prüfen: `ssh pi@192.168.0.247 'tail -20 canlogs/applogs/dash2_gui.log'`. Dort darf kein
+4. Prüfen: `ssh pi@dash.local 'tail -20 canlogs/applogs/dash2_gui.log'`. Dort darf kein
    „Plugin <name> uebersprungen“ und kein „Screen nicht erzeugt“ stehen. Optional einen Screenshot machen:
-   `ssh pi@192.168.0.247 'WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 grim /tmp/s.png'` und dann
-   `scp pi@192.168.0.247:/tmp/s.png .`
+   `ssh pi@dash.local 'WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 grim /tmp/s.png'` und dann
+   `scp pi@dash.local:/tmp/s.png .`
 
 Braucht das Plugin einen eigenen Dienst (systemd), muss die Unit in die schreibgeschützte SD-Basis. Das geht per
 `sudo overlayroot-chroot` mit anschließendem Neustart, Vorbild ist der Abschnitt „Dienst“ in `~/bbq/DEPLOY.local.md`.
 Den Dienst-Code selbst ebenfalls unter `/home/pi/canlogs/` ablegen, nicht im Overlay.
 
-**Wieder entfernen:** `ssh pi@192.168.0.247 'rm -rf canlogs/plugins/<name>'`, danach das Dash neu starten.
+**Wieder entfernen:** `ssh pi@dash.local 'rm -rf canlogs/plugins/<name>'`, danach das Dash neu starten.
 
 ## Checkliste „fertig“
 

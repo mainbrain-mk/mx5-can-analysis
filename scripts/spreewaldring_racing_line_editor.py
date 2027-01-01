@@ -61,7 +61,7 @@ DEFAULT_PORT = 8732
 MAX_REQUEST_BYTES = 5_000_000
 # Wiedergabe auf dem Dash im Auto (08.11.2026): beim Abspielen gehen die angezeigten Werte per UDP an
 # can_backend.py (EDITOR_FEED_PORT) auf dem Pi, das Dash zeigt dann nur sie.
-DASH_HOST = os.environ.get("MX5_DASH_HOST", "car")
+DASH_HOST = os.environ.get("MX5_DASH_HOST", "dash.local")
 DASH_FEED_PORT = 51235
 DASH_FIELDS = ("speed_kmh", "rpm", "gear", "throttle_pct", "brake_pct", "steer_deg", "lap_t", "load_pct", "tp_pct", "clutch_raw")
 _dash_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)

@@ -1,0 +1,13 @@
+# Platzhalter <bssid-klein>/<BSSID-GROSS> vor dem Installieren durch die BSSID des 5-GHz-AP ersetzen (Repo ist oeffentlich).
+# /etc/systemd/system/wlan-5ghz.service
+# Wechselt nach dem Booten einmal zum AP .1 auf 5 GHz.
+# Hintergrund (2026-12-31): Direkt beim Booten scheitert die Verbindung dorthin (status_code=16), der Pi landet dann
+# auf 2,4 GHz oder beim schwaecheren 5-GHz-Router .3 (Ping 22-37 ms statt 6 ms). Spaeter klappt es. Handelt nur, wenn
+# mit einem anderen AP verbunden UND der AP .1 sichtbar ist (im Auto: nichts). Scheitert der Wechsel: normale Verbindung.
+[Unit]
+Description=WLAN: nach dem Booten einmal zum 5-GHz-AP wechseln
+After=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '/usr/sbin/iw dev wlan0 link | grep "^Connected to" | grep -qv <bssid-klein> && nmcli -e no -t -f BSSID dev wifi list --rescan yes | grep -qx <BSSID-GROSS> && { nmcli -w 30 con up wireless ap <BSSID-GROSS> || nmcli -w 30 con up wireless; }; exit 0'
