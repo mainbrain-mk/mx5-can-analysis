@@ -322,17 +322,16 @@ Kraftstoff-/Wegzähler, i-stop, Kamera u. a.) stehen gesammelt in
 ### Hardware & Infrastruktur
 - **Adapter:** DSD TECH SH-C31A (CANable 2.0) am OBD-Port, nur HS-CAN (`can0`), 500 kbit,
   R120=OFF (kein Busende, Adapter hängt nur als Stich am Bus).
-- **Pi:** Hostname **`car`** (umbenannt 2026-09-13, vorher `ras8` – der Name kollidierte im
-  mDNS mit einem anderen Gerät im Netz). Erreichbar unter `pi@192.168.0.247` bzw. `car.local`,
-  passwortloses SSH + sudo, Debian 12 Bookworm.
+- **Pi:** **`ras5`** (Pi 4B, im Auto seit Dezember 2026), erreichbar unter `pi@ras5.local`, passwortloses SSH + sudo,
+  Debian 12 Bookworm. Der Vorgänger mit 10"-Display (`ras8` → `car` → `dash`) gehört seit 31.12.2026 nicht mehr zum Projekt.
   - Root-Dateisystem läuft schreibgeschützt mit RAM-Overlay (`overlayroot`, `recurse=0`) – nur
-    `/home/pi/canlogs` (USB-Stick, seit 10.10. SanDisk Ultra Flair 128 GB an USB 3) ist persistent. Systemänderungen dauerhaft per
+    `/home/pi/canlogs` (eigene Partition der SD-Karte) ist persistent. Systemänderungen dauerhaft per
     `overlayroot-chroot` (siehe `scripts/pi-config/SETUP.md`).
   - `can-logger.service` (systemd, root, device-bound an `can0`) startet `session_logger.py`,
     das per `KeyState` (0x050) automatisch pro Fahrt ein `candump -l -r 16 MiB`-Log startet/stoppt.
     Gepackt wird seit 10.10. getrennt davon per `canlogs-pack.timer`, nur wenn kein candump läuft.
-  - 10"-Touchdisplay: `dash_gui.py` (Kivy) + `can_backend.py` (seit 16.09., `status_gui.py` ist nur noch
-    Fallback). Seit 30.11. läuft Nachfolger `dash2_gui.py` (skalierbar), Dash 1 bleibt als Rückfall. Was wann läuft: [`pi-runtime-state.md`](pi-runtime-state.md).
+  - 7"-Touchdisplay (1024×600): `dash2_gui.py` (Kivy, skalierbar) + `can_backend.py`, Dash 1 (`dash_gui.py`) bleibt als
+    Rückfall. Was wann läuft: [`pi-runtime-state.md`](pi-runtime-state.md).
 - **DBC:** `data/can/MX5ND_6thGenMazda_HSCAN_extended.dbc` ist die primäre, laufend gepflegte
   Datei (alle Fixes/Funde). `_HSCAN.dbc` bleibt bewusst unverändertes Upstream-Original
   (`berumiya/CAN_DBC_6thGenMazda`, CC-BY-4.0).

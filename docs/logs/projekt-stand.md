@@ -8229,3 +8229,29 @@ Auffaelligkeiten:
 - dgm_gap: candump-2026-12-27_162254 t=948-954s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
 - dgm_gap: candump-2026-12-27_162254 t=1170-1183s: Segment ohne Steigungskorrektur (fehlende Hoehendaten-Kachel).
 - shift_record: Neue Bestzeit 2 -> 3 (upshift): 0.82s (vorher 0.88s), candump-2026-12-27_113553 @ t=5721.9s.
+
+## Automatischer Lauf: 1 neue CAN-Logs uebernommen (2026-12-30)
+
+- `candump-2026-12-30_113419`, Masse=1169.5kg (Tank ~14.2 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+- script_error: .venv/bin/python scripts/build_datalake.py: Exception: Command '['.venv/bin/python', 'scripts/build_datalake.py']' timed out after 1800 seconds
+- script_error: .venv/bin/python scripts/can_corner_event_analysis.py candump-2026-12-30_113419: exit code 1: Kein LateralAcc_CAN fuer log_id='candump-2026-12-30_113419'
+
+- script_error: .venv/bin/python scripts/can_brake_event_analysis.py candump-2026-12-30_113419: exit code 1: Bremsdruck/Speed/Laengsbeschleunigung fehlt fuer log_id='candump-2026-12-30_113419'
+
+- script_error: .venv/bin/python scripts/can_vibration_analysis.py candump-2026-12-30_113419: exit code 1: LateralAcc_CAN fehlt fuer log_id='candump-2026-12-30_113419'
+
+
+## Automatischer Lauf: 5 neue CAN-Logs uebernommen (2027-01-01)
+
+- `candump-2026-12-30_191237`, Masse=1168.9kg (Tank ~13.3 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-30_192056`, Masse=1192.4kg (Tank ~44.8 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2026-12-30_200141`, Masse=1192.2kg (Tank ~44.5 l (Tankbuch, Mittel Start/Ende), Beifahrer 0% der Fahrt (0x340))
+- `candump-2027-01-01_161659`, Masse=1266.8kg (Tank ~44.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+- `candump-2027-01-01_163934`, Masse=1266.1kg (Tank ~43.1 l (Tankbuch, Mittel Start/Ende), Beifahrer 100% der Fahrt (0x340))
+
+Auffaelligkeiten:
+- unmapped_channels: 110238 nicht zugeordnete Messwerte insgesamt, unbekannte Original-Spalten: ['Actual (AFR)', 'Brake Fluid Line Hydraulic Pressure (Raw Value) (bar)', 'Engine Revolutions Per Minute (RPM)', 'Unterstützter tatsächlicher Gangstatus des Getriebes', 'Vehicle Speed (km/h)'].
+- drivetrain_ratio: Median-Verhaeltnis gemessen/Modell der neuen Logs (Gaenge 2-5) 0.94 weicht um mehr als 0.05 vom Referenzwert 1.0 ab (n=4).

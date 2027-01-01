@@ -1,18 +1,21 @@
 # Pi-Setup (Reproduzierbarkeit)
 
-Momentaufnahme der Raspberry-Pi-Konfiguration (`pi@192.168.0.247` / `car.local`,
+Momentaufnahme der Raspberry-Pi-Konfiguration im Auto (`ras5`, `pi@ras5.local`,
 Raspberry Pi OS Bookworm), Stand 2026-09-17, Packen/Aufräumen 2026-10-10. Anwendungsskripte und DBC kommen seit 2026-09-28
 per `git push` auf den Pi (siehe "Deploy per Git"). Dateien im Overlay-Unterbau (autostart,
 Units, udev, `config.txt`) weiterhin von Hand, die Kopien hier dann nachziehen.
 
+**Welcher Pi?** Seit Dezember 2026 fährt `ras5` mit 7"-Display im Auto. Die allgemeinen Abschnitte entstanden bis
+10.12.2026 am Vorgänger mit 10"-Display (`ras8` → `car` → `dash`), der nicht mehr zum Projekt gehört. ras5 ist nach
+demselben Rezept aufgesetzt. Abweichungen: `/home/pi/canlogs` ist eine SD-Partition statt eines USB-Sticks (wo unten
+„Stick“ steht, ist auf ras5 diese Partition gemeint), das Dash startet per `mx5-dash.service` statt aus labwc.
+Alles Weitere im Abschnitt „ras5“.
+
 ## Hardware/Partitionierung
 
-- 10"-Touchdisplay, CANable-2.0-Adapter (`can0`, 500kbit/s) am OBD-Port.
-- SD-Karte: Root-Dateisystem (`overlayroot`, siehe unten).
-- Separater USB-Stick (`/dev/sda1`, ext4, Label `canlogs`) für `/home/pi/canlogs` — Logs, Skripte,
-  venv liegen hier, physisch getrennt von der SD-Karte. Seit 10.10.2026 SanDisk Ultra Flair 128 GB
-  (USB 3.2 Gen1) im **blauen** USB-3-Port; vorher ein USB-2.0-Werbestick, der beim Schreiben bis 3–4 s hing
-  (aufbewahrt als Backup, Stand 10.10. 22:20).
+- 7"-Touchdisplay (1024×600, GeeekPi EP-0194), CANable-2.0-Adapter (`can0`, 500kbit/s) am OBD-Port.
+- SD-Karte 64 GB: p1 Boot, p2 Root-Dateisystem (`overlayroot`, siehe unten), p3 (43,1 GiB, ext4, Label `canlogs`) für
+  `/home/pi/canlogs`. Logs, Skripte und venv liegen dort.
 - Passwortloses SSH + `sudo` für den User `pi` bereits eingerichtet.
 
 ## overlayroot (schützt die SD-Karte vor Stromausfall-Korruption)
@@ -32,17 +35,17 @@ komplette Karte neu zu bespielen:
 
 ```bash
 # Datei schreiben (Beispiel):
-cat lokale_datei | ssh pi@192.168.0.247 "sudo overlayroot-chroot tee /pfad/zur/datei >/dev/null"
-ssh pi@192.168.0.247 "sudo overlayroot-chroot chmod +x /pfad/zur/datei"  # falls noetig
+cat lokale_datei | ssh pi@ras5.local "sudo overlayroot-chroot tee /pfad/zur/datei >/dev/null"
+ssh pi@ras5.local "sudo overlayroot-chroot chmod +x /pfad/zur/datei"  # falls noetig
 
 # Verifikation: die ECHTE Basis pruefen, nicht den Live-Mount
-ssh pi@192.168.0.247 "cat /media/root-ro/pfad/zur/datei"
+ssh pi@ras5.local "cat /media/root-ro/pfad/zur/datei"
 ```
 
 `/home/pi/canlogs` selbst ist davon nicht betroffen — normales `scp` dorthin ist
 immer schon sofort persistent.
 
-## USB-Stick-Mount (`/etc/fstab`, via `overlayroot-chroot` gesetzt)
+## USB-Stick-Mount (nur Vorgänger-Pi; ras5: p3, siehe Abschnitt ras5)
 
 ```
 UUID=93602dc0-0a15-41d4-9b7c-3dbdfbb4a644  /home/pi/canlogs  ext4  defaults,noatime,nofail  0  2
@@ -99,10 +102,10 @@ Vorher packte der Logger beim Dienststart bzw. am Fahrtende und hielt damit cand
 auf den Stick (Logbuch 10.10.). Installation in EINEM `overlayroot-chroot`-Aufruf, danach auch live:
 
 ```bash
-tar -c canlogs-pack.service canlogs-pack.timer | ssh pi@192.168.0.247 'sudo overlayroot-chroot sh -c \
+tar -c canlogs-pack.service canlogs-pack.timer | ssh pi@ras5.local 'sudo overlayroot-chroot sh -c \
   "mkdir -p /root/pk && tar -x -C /root/pk && install -m 644 /root/pk/canlogs-pack.* /etc/systemd/system/ \
    && systemctl enable canlogs-pack.timer && rm -rf /root/pk" && findmnt -no OPTIONS /media/root-ro'
-ssh pi@192.168.0.247 'for f in canlogs-pack.service canlogs-pack.timer; do sudo install -m 644 /media/root-ro/etc/systemd/system/$f /etc/systemd/system/; done; sudo systemctl daemon-reload && sudo systemctl start canlogs-pack.timer'
+ssh pi@ras5.local 'for f in canlogs-pack.service canlogs-pack.timer; do sudo install -m 644 /media/root-ro/etc/systemd/system/$f /etc/systemd/system/; done; sudo systemctl daemon-reload && sudo systemctl start canlogs-pack.timer'
 ```
 
 Von Hand packen: `sudo systemctl start canlogs-pack.service` (blockiert bis fertig). Stand: `systemctl list-timers canlogs-pack.timer`.
@@ -194,7 +197,7 @@ muss 0 sein.
 
 ### Eigener Kernel ohne initramfs (ras5, seit 2026-12-30)
 
-ras5 startet `kernel8-ras5.img` (6.12.119-ras5, ungepackt, Konfiguration `ras5-kernel.config`) mit
+ras5 startet `kernel8-ras5.img` (6.12.119-ras5-8f5f2e15, ungepackt, Konfiguration `ras5-kernel.config`) mit
 `cmdline-ras5.txt` und ohne initramfs. Das Overlay-Root baut `ras5-overlay-init` auf (Basis: `/usr/sbin/`, braucht
 `/etc/fstab.ras5-overlay` und leere Ordner `/media/root-ro`, `/media/root-rw`). Spart ~4,3 s.
 - **Rückweg:** die Zeilen `kernel=`, `cmdline=`, `auto_initramfs=0` am Ende von `config.txt` löschen. Einmalig den
@@ -206,7 +209,13 @@ ras5 startet `kernel8-ras5.img` (6.12.119-ras5, ungepackt, Konfiguration `ras5-k
 - **Achtung:** nie per `tar -C /` in die Basis entpacken: GNU tar ersetzt die Symlinks `/lib`, `/sbin` durch Ordner,
   dann bootet nichts mehr (30.12. passiert, Reparatur `ras5-repair-usrmerge.sh` an der Karte im Notebook). Dateien
   unter `usr/…` ablegen und `--keep-directory-symlink` setzen.
-- Kernel-Updates per apt ändern nur `kernel8.img`/`initramfs8` (ungenutzt). Für Sicherheits-Updates neu bauen.
+- Kernel-Updates per apt ändern nur `kernel8.img`/`initramfs8` (ungenutzt). **Updates macht seit 30.12.2026 die tägliche
+  Aufgabe** mit `scripts/ras5_kernel_update.py`: Paketversion im Archiv (bookworm, `linux-image-rpi-v8`) gegen
+  `~/build/ras5-kernel/state.json` vergleichen, denselben Commit bauen (`~/build/ras5-kernel/work/<commit>`), als
+  `kernel8-ras5-new.img` neben den alten legen, per tryboot testen (`panic=15`: nach einer Panic startet der alte Kernel),
+  erst dann zum Standard machen und nochmals normal starten. Der vorige Kernel bleibt als `kernel8-ras5-old.img` samt
+  Modulen auf dem Pi. Läuft `candump`/`canplayer` oder ist ras5 aus, wird vertagt; eine gescheiterte Version wird nicht
+  erneut versucht (`--force`). Neue Kernel-Serie (z. B. 6.18): nur Meldung, weil DTBs/Overlays mitmüssen.
 
 ## Log-Stick-Prüfung beim Boot (seit 2026-11-18)
 
@@ -228,7 +237,7 @@ Testen ohne Stick-Ziehen (Umgebungsvariablen in den Skripten):
 
 ```bash
 tar -c canlogs-bootcheck.sh canlogs-autostart.sh canlogs-bootcheck.service can-logger.service autostart | \
-  ssh pi@192.168.0.247 'sudo overlayroot-chroot sh -c "mkdir -p /root/bc && tar -x -C /root/bc \
+  ssh pi@ras5.local 'sudo overlayroot-chroot sh -c "mkdir -p /root/bc && tar -x -C /root/bc \
    && install -m 755 /root/bc/canlogs-*.sh /usr/local/bin/ \
    && install -m 644 /root/bc/canlogs-bootcheck.service /root/bc/can-logger.service /etc/systemd/system/ \
    && install -m 755 -o pi -g pi /root/bc/autostart /home/pi/.config/labwc/autostart \
@@ -246,15 +255,15 @@ Danach neu starten (die Basis bleibt nach `overlayroot-chroot` oft `rw`, erst de
   (-> `repo/scripts/`), `respawn.sh` (-> `repo/scripts/pi-config/`), beide HSCAN-DBC
   (-> `repo/data/can/`). Pfade in Units/autostart bleiben dadurch unverändert. Ein neues Skript,
   das direkt aus `canlogs/` aufgerufen wird, braucht einen neuen Symlink.
-- Laptop einmalig: `git remote add car pi@192.168.0.247:/home/pi/canlogs/repo` und
+- Laptop einmalig: `git remote add ras5 pi@ras5.local:/home/pi/canlogs/repo` und
   `ln -s ../../scripts/pi-config/git-pre-push .git/hooks/pre-push`. Der Hook lässt einen Push
-  nach `car` nur durch, wenn der Commit schon in einem origin-Branch liegt.
-- Deploy: erst nach GitHub pushen, dann `git push car HEAD:deployed` (anderer Branch als zuletzt:
-  `git push -f car HEAD:deployed`). Danach die betroffenen Prozesse neu starten (siehe oben).
-- Stand prüfen: `ssh pi@192.168.0.247 'cd canlogs/repo && git log --oneline -1 && git status --short'`.
+  nach `ras5` nur durch, wenn der Commit schon in einem origin-Branch liegt.
+- Deploy: erst nach GitHub pushen, dann `git push ras5 HEAD:deployed` (anderer Branch als zuletzt:
+  `git push -f ras5 HEAD:deployed`). Danach die betroffenen Prozesse neu starten (siehe oben).
+- Stand prüfen: `ssh pi@ras5.local 'cd canlogs/repo && git log --oneline -1 && git status --short'`.
   Wurde auf dem Pi von Hand editiert, zeigt das `git status`, und der nächste Push wird
   abgelehnt, statt die Änderung zu überschreiben.
-- Rollback: `git push -f car <alter-commit>:deployed`.
+- Rollback: `git push -f ras5 <alter-commit>:deployed`.
 
 ## Dash-Plugins (seit 2026-11-15)
 
@@ -271,12 +280,15 @@ multiplizieren und an `UI.s` binden (Dash 1 kennt das nicht, dort fehlt `dash2_g
 auf 1,0 zurückfallen). `import dash2_gui` liefert das laufende Dash, auch wenn es als Skript gestartet ist
 (trägt sich selbst unter dem Namen ein, seit 30.11. abends; vorher bekam ein Plugin eine Kopie mit festem 1,0).
 
+**ras5 läuft ohne Plugins** (seit der Einrichtung am 10.12.). Das Beispiel unten zielt auf den 10"-Pi `dash.local`, der
+nicht mehr zu diesem Projekt gehört.
+
 Ein Plugin ist ein eigenes Repo, deployt wie dieses (Checkout mit `updateInstead`), z. B. ETS2:
 ```
-ssh pi@192.168.0.247 'mkdir -p canlogs/plugins/ets2 && cd canlogs/plugins/ets2 && git init -q -b deployed \
+ssh pi@dash.local 'mkdir -p canlogs/plugins/ets2 && cd canlogs/plugins/ets2 && git init -q -b deployed \
   && git config receive.denyCurrentBranch updateInstead'
 # im Repo ets2-app:
-git remote add car pi@192.168.0.247:/home/pi/canlogs/plugins/ets2 && git push car HEAD:deployed
+git remote add dash pi@dash.local:/home/pi/canlogs/plugins/ets2 && git push dash HEAD:deployed
 ```
 Danach `dash_gui.py` neu starten (siehe Renncockpit-Autostart). Das ETS2-Plugin braucht nur Kivy
 aus dem venv und empfängt UDP-Broadcast auf Port 51236 aus dem Heimnetz.
@@ -299,7 +311,7 @@ Alles per `overlayroot-chroot` bzw. `raspi-config`; Rollback-Liste der Unit-Zust
 - **Abgeschaltet (`systemctl disable`):** `apt-daily(-upgrade).timer`, `dpkg-db-backup.timer`, `man-db.timer`,
   `e2scrub_all.timer`, `e2scrub_reap.service`, `cups.{service,socket,path}`, `cups-browsed`, `udisks2`,
   `triggerhappy.{service,socket}`, `rpi-eeprom-update`, `dphys-swapfile`. **Maskiert:** `ModemManager` (sonst
-  D-Bus-Reaktivierung durch NetworkManager). Bewusst AN: Avahi (`car.local`), Bluetooth, NetworkManager, ssh,
+  D-Bus-Reaktivierung durch NetworkManager). Bewusst AN: Avahi (`ras5.local`), Bluetooth, NetworkManager, ssh,
   timesyncd (fake-hwclock seit 28.09. aus, siehe RTC).
 - **`/boot/firmware/config.txt`:** `camera_auto_detect=0` (`sudo mount -o remount,rw /boot/firmware`,
   `sudo raspi-config nonint do_camera 1`, danach wieder `remount,ro`). Vorher-Kopie `archiv/backup-boot-2026-09-26/config.txt.vorher`.
@@ -322,6 +334,12 @@ Alles per `overlayroot-chroot` bzw. `raspi-config`; Rollback-Liste der Unit-Zust
 - **WLAN-Watchdog** (`wlan-watchdog.service` + `.timer`, erster Lauf 30 s nach Boot, dann alle 15 s, `AccuracySec=1s` - der systemd-Default von 1 min Spielraum haette ihn sonst verzoegert; ~40 ms CPU je Lauf): ohne Panel gibt es keinen NM-Passwort-Agenten;
   ein einzelner WPA-Handshake-Fehler beim Boot sperrt dann den Autoconnect bis zum Reboot ("no-secrets", am
   27.09. beobachtet). Der Watchdog macht `nmcli con up wireless` nur bei "getrennt" UND sichtbarer SSID.
+- **WLAN 5 GHz nach dem Booten** (2026-12-31, `wlan-5ghz.service` + `.timer`, einmal 75 s nach Boot): beim Booten scheitert
+  die Verbindung zum 5-GHz-AP .1 (BSSID nicht im Repo, in der Unit als Platzhalter, `status_code=16`, Ursache offen); der Pi landet dann auf
+  2,4 GHz oder beim schwaecheren Router .3 (Ping 22-37 ms statt 6 ms). Der Dienst wechselt per `nmcli` zum AP .1, nur wenn
+  mit einem anderen AP verbunden UND .1 sichtbar ist (im Auto: nichts); scheitert das, normale Verbindung.
+  Timer und Wechsel sind einzeln getestet, zusammen ueber einen Neustart noch nicht.
+  Abschalten (wirkt ab Neustart): `sudo overlayroot-chroot systemctl disable wlan-5ghz.timer`.
 - **Dateien per stdin in den Unterbau** (im chroot ist `/tmp` das des Unterbaus):
   `tar -c a b | ssh pi@... 'sudo overlayroot-chroot sh -c "mkdir -p /root/x && tar -x -C /root/x && install ..."'`
 - **Nicht nachmachen:** ein Boot-Preload der Mesa-Bibliotheken (Page-Cache vorwaermen) wurde getestet und
@@ -374,7 +392,7 @@ findmnt -no OPTIONS /media/root-ro
 ```
 Rohdaten: `canlogs/gps-*.nmea`, Zustand fürs Dash: `/tmp/mx5_gps_status.json`, Meldungen: `journalctl -u gps-logger`.
 
-## ras5: Nachfolger von car im Auto (seit 2026-12-10)
+## ras5: der Pi im Auto (eingerichtet 2026-12-10, Nachfolger von car)
 
 Pi 4B Rev 1.5 mit **0,9 GB RAM** (car: 1,8 GB), Hostname `ras5`, `pi@ras5.local`, Raspberry Pi OS Bookworm
 arm64 Desktop vom 10.12.2026. Läuft nur Dash + CAN-Logging (inkl. TPMS/PCM aus `session_logger.py`) und seit 10.12. abends Handy-GPS,
@@ -447,6 +465,5 @@ Abschnitt apt-Updates. Seit 29.12. abends zusätzlich die drei Plymouth-Skripte 
 sonst meldet die Konsole beim Start dreimal „plymouthd/plymouth: not found“. Rückweg: alle vier Umleitungen mit
 `--remove` aufheben, conf.d-Datei löschen, neu bauen.
 
-**Offen, bevor ras5 car im Auto ersetzt:**
-1. Fahrtzustand von car übernehmen: `fuel_ledger.jsonl` (11.12. erledigt: car-Tankbuch + ras5-Einträge), `fuel_state.json` (11.12. gleicher Stand wie car), `pcm_campaign/` (11.12. erledigt).
-2. Pipeline/Deploy-Ziele: 11.12. erledigt, `run_daily_pipeline.py` `PI_HOST = pi@ras5.local`, Deploy per Remote `ras5`.
+**Übernahme von car abgeschlossen (11.12.):** Tankbuch, `fuel_state.json` und `pcm_campaign/` übernommen, Pipeline
+(`PI_HOST = pi@ras5.local`) und Deploy (Remote `ras5`) umgestellt.

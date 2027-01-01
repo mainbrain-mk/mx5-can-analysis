@@ -1,0 +1,10 @@
+# /etc/systemd/system/wlan-5ghz.timer
+[Unit]
+Description=WLAN: 5-GHz-Versuch einmal nach dem Booten
+
+[Timer]
+OnBootSec=75
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
